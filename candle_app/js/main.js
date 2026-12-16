@@ -2,6 +2,7 @@
 // MAIN.JS - Router e Inizializzazione App (Custom Vercel Auth)
 // ===================================================
 
+import { clearApiCache } from './api-cache.js';
 import { loadEnv } from './env.js';
 import { renderLanding } from './views/landing.js';
 import { renderLogin } from './views/login.js';
@@ -93,7 +94,10 @@ function navigateBack() {
     else navigateTo('dashboard', { skipHistoryPush: true });
 }
 
+let currentNavToken = 0;
+
 async function navigateTo(rawInput, options = {}) {
+    const navToken = ++currentNavToken;
     window.onTopBackClicked = null;
     const _parts = String(rawInput).split(':');
     const pageId = _parts[0];
@@ -135,6 +139,7 @@ async function navigateTo(rawInput, options = {}) {
 
             const handleLogout = () => {
                 Store.resetAllState();
+                clearApiCache();
                 localStorage.removeItem('candle_token');
                 localStorage.removeItem('candle_user');
                 window.dispatchEvent(new CustomEvent('navigate', { detail: 'landing' }));
@@ -214,16 +219,12 @@ async function navigateTo(rawInput, options = {}) {
             default: frame.innerHTML = '<h1>Pagina non trovata</h1>';
         }
         
-        const oldFrames = Array.from(container.children);
-        if (oldFrames.length > 0) {
-            oldFrames.forEach(f => f.classList.add('fade-out'));
-            container.style.position = 'relative';
-            await new Promise(resolve => setTimeout(resolve, 180));
-            oldFrames.forEach(f => f.remove());
-            container.style.position = '';
-        }
+        // Se nel frattempo è partita un'altra navigazione, scarta questo render
+        if (navToken !== currentNavToken) return;
 
-        container.appendChild(frame);
+        // Sostituzione immediata (niente attesa di fade-out)
+        container.replaceChildren(frame);
+        window.scrollTo(0, 0);
         updateActiveIcon(pageId);
     } catch (error) {
         console.error(`[ROUTER] Error rendering ${pageId}:`, error);
@@ -231,7 +232,7 @@ async function navigateTo(rawInput, options = {}) {
             <div class="error-details">${escapeHtml(error.message || String(error))}</div>
             <pre class="error-stack">${escapeHtml(error.stack || '')}</pre>`;
     } finally {
-        topBar.classList.remove('loading');
+        if (navToken === currentNavToken) topBar.classList.remove('loading');
     }
 }
 

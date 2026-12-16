@@ -47,6 +47,7 @@ export async function renderInventory(container) {
                 Store.setInventoryTab(tab.id);
                 tabsContainer.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
+                searchInput.value = '';
                 await loadList(tab.id);
             };
             tabsContainer.appendChild(btn);
@@ -65,6 +66,53 @@ export async function renderInventory(container) {
             }
         };
         wrapper.appendChild(addBtn);
+
+        // Ricerca dinamica per nome
+        const searchWrap = document.createElement('div');
+        searchWrap.className = 'inv-search';
+        searchWrap.innerHTML = `
+            <span class="material-symbols-outlined inv-search-icon">search</span>
+            <input type="search" class="inv-search-input" placeholder="Cerca per nome…" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button type="button" class="inv-search-clear hidden" aria-label="Cancella"><span class="material-symbols-outlined">close</span></button>`;
+        const searchInput = searchWrap.querySelector('input');
+        const searchClear = searchWrap.querySelector('.inv-search-clear');
+        wrapper.appendChild(searchWrap);
+
+        const normalize = (str) => String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        // Corrisponde se una parola del nome inizia con il testo digitato
+        // es. "l" -> Lavanda, Limone; "li" -> Limone
+        const matchesSearch = (name) => {
+            const q = normalize(searchInput.value).trim();
+            if (!q) return true;
+            const n = normalize(name);
+            if (n.startsWith(q)) return true;
+            return n.split(/[^a-z0-9]+/).some(w => w.startsWith(q));
+        };
+
+        const applySearch = () => {
+            const cards = listContainer.querySelectorAll('[data-search-name]');
+            let visible = 0;
+            cards.forEach(c => {
+                const ok = matchesSearch(c.dataset.searchName);
+                c.style.display = ok ? '' : 'none';
+                if (ok) visible++;
+            });
+            let empty = listContainer.querySelector('.search-empty');
+            if (cards.length > 0 && visible === 0) {
+                if (!empty) {
+                    empty = document.createElement('p');
+                    empty.className = 'empty-text search-empty';
+                    empty.style.gridColumn = '1 / -1';
+                    listContainer.appendChild(empty);
+                }
+                empty.textContent = `Nessun risultato per "${searchInput.value.trim()}"`;
+            } else if (empty) {
+                empty.remove();
+            }
+            searchClear.classList.toggle('hidden', !searchInput.value);
+        };
+        searchInput.addEventListener('input', applySearch);
+        searchClear.onclick = () => { searchInput.value = ''; applySearch(); searchInput.focus(); };
 
         // Content
         const listContainer = document.createElement('div');
@@ -176,6 +224,7 @@ export async function renderInventory(container) {
             else if (category === 'Essenze') renderEssenceList(data);
             else if (category === 'Fragranze') renderFragranzeList(data);
             else if (category === 'Candele') await renderCandeleList(data);
+            applySearch();
         }
 
         // ===== CERE =====
@@ -184,6 +233,7 @@ export async function renderInventory(container) {
             items.forEach(item => {
                 const row = document.createElement('div');
                 row.className = 'wax-row';
+                row.dataset.searchName = item.name || '';
                 
                 const name = document.createElement('span');
                 name.className = 'wax-name';
@@ -206,6 +256,7 @@ export async function renderInventory(container) {
             items.forEach(item => {
                 const card = document.createElement('div');
                 card.className = 'item-card mold-card';
+                card.dataset.searchName = item.name || '';
                 
                 const imageUrl = getImageUrlFromRecord(item);
                 if (imageUrl) {
@@ -284,20 +335,11 @@ export async function renderInventory(container) {
             listContainer.style.marginTop = '20px';
 
             const filterBar = document.createElement('div');
-            filterBar.className = 'lab-filter-bar';
-            // Flexbox per disporre i 4 filtri su 2 righe in modo ordinato
-            filterBar.style.display = 'flex';
-            filterBar.style.flexWrap = 'wrap';
-            filterBar.style.gap = '8px';
-
-            // Forziamo i filtri su una riga tutta loro
-            filterBar.style.gridColumn = '1 / -1'; 
-            filterBar.style.marginBottom = '16px'; 
+            filterBar.className = 'inv-filter-bar';
        
             // 1. FILTRO FAMIGLIA
             const familyFilter = document.createElement('select');
-            familyFilter.className = 'lab-filter-select';
-            familyFilter.style.flex = '1 1 calc(50% - 8px)';
+            familyFilter.className = 'inv-filter-select';
             const famOpt0 = document.createElement('option');
             famOpt0.value = '';
             famOpt0.textContent = 'Famiglia (Tutte)';
@@ -312,8 +354,7 @@ export async function renderInventory(container) {
 
             // 2. FILTRO NOTA
             const noteFilter = document.createElement('select');
-            noteFilter.className = 'lab-filter-select';
-            noteFilter.style.flex = '1 1 calc(50% - 8px)';
+            noteFilter.className = 'inv-filter-select';
             const noteOpt0 = document.createElement('option');
             noteOpt0.value = '';
             noteOpt0.textContent = 'Nota (Tutte)';
@@ -332,8 +373,7 @@ export async function renderInventory(container) {
 
             // 3. FILTRO STATO
             const statusFilter = document.createElement('select');
-            statusFilter.className = 'lab-filter-select';
-            statusFilter.style.flex = '1 1 calc(50% - 8px)';
+            statusFilter.className = 'inv-filter-select';
             [
                 { v: '', t: 'Stato (Tutti)' },
                 { v: 'nuovo', t: 'Nuovo' },
@@ -349,8 +389,7 @@ export async function renderInventory(container) {
 
             // 4. ORDINAMENTO
             const sortFilter = document.createElement('select');
-            sortFilter.className = 'lab-filter-select';
-            sortFilter.style.flex = '1 1 calc(50% - 8px)';
+            sortFilter.className = 'inv-filter-select';
             [
                 { v: 'name_asc', t: 'Nome (A-Z)' },
                 { v: 'name_desc', t: 'Nome (Z-A)' },
@@ -382,7 +421,7 @@ export async function renderInventory(container) {
             };
 
             const renderFiltered = () => {
-                listContainer.querySelectorAll('.essence-card').forEach(c => c.remove());
+                listContainer.querySelectorAll('.essence-card, .search-empty').forEach(c => c.remove());
                 const familyVal = familyFilter.value;
                 const noteVal = noteFilter.value;
                 const statusVal = statusFilter.value;
@@ -416,6 +455,7 @@ export async function renderInventory(container) {
 
                     const card = document.createElement('div');
                     card.className = 'essence-card fluid-essence-card';
+                    card.dataset.searchName = item.name || '';
                     // Blocca l'altezza della card al suo contenuto reale!
                     card.style.height = 'max-content';
 
@@ -598,10 +638,11 @@ export async function renderInventory(container) {
             };
 
             // Agganciamo i listener a tutti e 4 i filtri
-            familyFilter.onchange = renderFiltered;
-            noteFilter.onchange = renderFiltered;
-            statusFilter.onchange = renderFiltered;
-            sortFilter.onchange = renderFiltered;
+            const refilter = () => { renderFiltered(); applySearch(); };
+            familyFilter.onchange = refilter;
+            noteFilter.onchange = refilter;
+            statusFilter.onchange = refilter;
+            sortFilter.onchange = refilter;
 
             renderFiltered();
         }
@@ -613,6 +654,7 @@ export async function renderInventory(container) {
             items.forEach(item => {
                 const card = document.createElement('div');
                 card.className = 'essence-card fluid-essence-card';
+                card.dataset.searchName = item.name || '';
 
                 const createdDate = item.created_at ? new Date(item.created_at).toLocaleDateString('it-IT') : '—';
                 const familyName = item.resulting_family_id ? (familiesMap[item.resulting_family_id] || '—') : '—';
@@ -756,6 +798,7 @@ export async function renderInventory(container) {
                 const mold = moldMap[log.mold_id];
                 const blend = blendMap[log.blend_id];
                 const candleName = blend?.name || `Candela del ${new Date(log.created_at).toLocaleDateString('it-IT')}`;
+                card.dataset.searchName = `${candleName} ${mold?.name || ''}`;
                 const familyName = blend?.resulting_family_id ? (familiesMap[blend.resulting_family_id] || '—') : '—';
 
                 const topSection = document.createElement('div');
