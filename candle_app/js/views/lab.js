@@ -3,6 +3,7 @@
 // ===================================================
 import { createButton, createTitle } from '../components.js?v=3';
 import { getImageUrlFromRecord } from '../image.js';
+import { isCandleSafe, loadBlendSafetyMap } from '../scent_use.js';
 import { saveBlendScents, loadBlendScents, mapScentRows, selectionSummaryHtml, missingNotesWarning, notePickerHtml, assignScentNote, essencesWithoutNote, findDuplicateBlend } from '../blends.js';
 import { waxGrams, fragranceGrams, splitFragrance, fragranceTotalHtml, doseListHtml, shortageWarningHtml, consumeScents, fragrancePctOf } from '../fragranza.js';
 import * as Store from '../store.js';
@@ -305,12 +306,16 @@ export async function renderLab(container, param) {
         mixSelect.className = 'input-field';
         mixSelect.innerHTML = '<option value="">-- Seleziona un mix --</option>';
         
-        fetchApi(`/api/blends?user_id=${userId}`).then(data => {
+        fetchApi(`/api/blends?user_id=${userId}`).then(async data => {
             if (data) {
+                const safetyMap = await loadBlendSafetyMap(userId, data);
                 data.forEach(b => {
                     const opt = document.createElement('option');
                     opt.value = b.id;
-                    opt.textContent = b.name;
+                    const unsafe = safetyMap[b.id]?.status === 'unsafe';
+                    opt.textContent = unsafe ? `${b.name} (mix vecchio, non adatto)` : b.name;
+                    // I mix con essenze solo ambiente non si possono usare in cera
+                    if (unsafe) opt.disabled = true;
                     mixSelect.appendChild(opt);
                 });
             }
@@ -456,7 +461,8 @@ export async function renderLab(container, param) {
                     else if (selectedEssences.length > 0) familyStatus = 'incompatible';
                 }
 
-                const isDisabled = familyStatus === 'incompatible';
+                const roomOnly = isCandleSafe(e) === false;
+                const isDisabled = familyStatus === 'incompatible' || roomOnly;
 
                 const card = document.createElement('div');
                 let cardClass = 'lab-select-card';
@@ -473,7 +479,7 @@ export async function renderLab(container, param) {
                 card.innerHTML = `
                     <div class="lab-card-name">${e.name}</div>
                     <div class="lab-card-meta">${famName ? 'Famiglia: ' + famName : ''}</div>
-                    <div class="lab-card-badges">${noteBadge}${familyBadge}</div>
+                    <div class="lab-card-badges">${noteBadge}${familyBadge}${roomOnly ? '<span class="use-badge use-room">Solo ambiente</span>' : ''}</div>
                     ${!noteType && !isDisabled ? notePickerHtml(e) : ''}
                 `;
 
@@ -497,7 +503,7 @@ export async function renderLab(container, param) {
                 });
 
                 card.onclick = () => {
-                    if (isDisabled || !noteType) return;
+                    if ((isDisabled && !isSel) || !noteType) return;
                     if (isSel) {
                         selectedEssences = selectedEssences.filter(se => se.id !== e.id);
                     } else {
@@ -577,6 +583,12 @@ export async function renderLab(container, param) {
                 const nextBtn = createButton('Avanti', 'arrow_forward', 'btn-primary');
                 nextBtn.setAttribute('data-btn', 'next');
                 nextBtn.onclick = () => {
+                    const roomOnlySel = selectedEssences.filter(se => isCandleSafe(scentsById[se.id]) === false);
+                    // Le candele vecchie già fatte si possono comunque modificare
+                    if (roomOnlySel.length > 0 && !editingLogId) {
+                        alert(`Queste essenze sono solo per ambiente/umidificatori e non vanno nella cera: ${roomOnlySel.map(e => e.name).join(', ')}. Toglile per continuare.`);
+                        return;
+                    }
                     const noNote = essencesWithoutNote(selectedEssences);
                     if (noNote.length > 0) {
                         alert(`Assegna la nota olfattiva a: ${noNote.map(e => e.name).join(', ')}. Senza nota l'essenza non entra nelle dosi.`);

@@ -5,6 +5,7 @@
 import { createButton, createTitle } from '../components.js?v=3';
 import { getImageUrlFromRecord, deleteImageFromCloudinary, deleteImageByPublicId } from '../image.js?v=5';
 import * as Store from '../store.js';
+import { SCENT_USES, USE_UNKNOWN_LABEL, getScentUse, useBadgeHtml, loadBlendSafetyMap, blendSafetyBadgeHtml } from '../scent_use.js';
 
 export async function renderInventory(container) {
     console.log('[VIEW] Rendering Inventory...');
@@ -222,7 +223,7 @@ export async function renderInventory(container) {
             if (category === 'Cere') renderWaxList(data);
             else if (category === 'Stampi') renderMoldGrid(data);
             else if (category === 'Essenze') renderEssenceList(data);
-            else if (category === 'Fragranze') renderFragranzeList(data);
+            else if (category === 'Fragranze') await renderFragranzeList(data);
             else if (category === 'Candele') await renderCandeleList(data);
             applySearch();
         }
@@ -387,6 +388,19 @@ export async function renderInventory(container) {
                 statusFilter.appendChild(opt);
             });
 
+            // 5. FILTRO USO (candele / solo ambiente)
+            const useFilter = document.createElement('select');
+            useFilter.className = 'inv-filter-select';
+            [{ v: '', t: 'Uso (Tutti)' },
+             ...Object.entries(SCENT_USES).map(([v, u]) => ({ v, t: u.short })),
+             { v: '__none', t: USE_UNKNOWN_LABEL }
+            ].forEach(o => {
+                const opt = document.createElement('option');
+                opt.value = o.v;
+                opt.textContent = o.t;
+                useFilter.appendChild(opt);
+            });
+
             // 4. ORDINAMENTO
             const sortFilter = document.createElement('select');
             sortFilter.className = 'inv-filter-select';
@@ -405,6 +419,7 @@ export async function renderInventory(container) {
             filterBar.appendChild(familyFilter);
             filterBar.appendChild(noteFilter);
             filterBar.appendChild(statusFilter);
+            filterBar.appendChild(useFilter);
             filterBar.appendChild(sortFilter);
             listContainer.appendChild(filterBar);
 
@@ -433,6 +448,9 @@ export async function renderInventory(container) {
                     if (familyVal && item.family_id !== familyVal) return false;
                     if (noteVal && noteType !== noteVal) return false;
                     if (statusVal && getStatus(item) !== statusVal) return false;
+                    const useVal = useFilter.value;
+                    if (useVal === '__none' && getScentUse(item)) return false;
+                    if (useVal && useVal !== '__none' && getScentUse(item) !== useVal) return false;
                     return true;
                 });
 
@@ -500,6 +518,11 @@ export async function renderInventory(container) {
                         noteEl.textContent = `Nota: ${displayNoteType}`;
                         infoCol.appendChild(noteEl);
                     }
+
+                    const useEl = document.createElement('div');
+                    useEl.className = 'essence-meta';
+                    useEl.innerHTML = useBadgeHtml(item);
+                    infoCol.appendChild(useEl);
 
                     const rating = item.tech_data?.rating || 0;
                     const starsEl = document.createElement('div');
@@ -643,13 +666,15 @@ export async function renderInventory(container) {
             noteFilter.onchange = refilter;
             statusFilter.onchange = refilter;
             sortFilter.onchange = refilter;
+            useFilter.onchange = refilter;
 
             renderFiltered();
         }
 
         // ===== MIX =====
-        function renderFragranzeList(items) {
+        async function renderFragranzeList(items) {
             listContainer.style.marginTop = '20px';
+            const safetyMap = await loadBlendSafetyMap(userId, items);
             
             items.forEach(item => {
                 const card = document.createElement('div');
@@ -676,6 +701,12 @@ export async function renderInventory(container) {
                 familyEl.className = 'essence-meta';
                 familyEl.textContent = `Famiglia: ${familyName}`;
                 topSection.appendChild(familyEl);
+
+                const safetyEl = document.createElement('div');
+                safetyEl.className = 'essence-meta';
+                safetyEl.innerHTML = blendSafetyBadgeHtml(safetyMap[item.id]);
+                topSection.appendChild(safetyEl);
+                if (safetyMap[item.id]?.status === 'unsafe') card.classList.add('mix-old-card');
 
                 card.appendChild(topSection);
 
@@ -790,6 +821,7 @@ export async function renderInventory(container) {
                     }
                 }
             } catch(e) { console.warn("Errore caricamento dettagli candele", e); }
+            const safetyMap = await loadBlendSafetyMap(userId, Object.values(blendMap));
 
             items.forEach(log => {
                 const card = document.createElement('div');
@@ -824,6 +856,14 @@ export async function renderInventory(container) {
                     d.textContent = `${item.label}: ${item.value}`;
                     infoCol.appendChild(d);
                 });
+
+                if (blend && safetyMap[blend.id]?.status === 'unsafe') {
+                    const d = document.createElement('div');
+                    d.className = 'essence-meta';
+                    d.innerHTML = blendSafetyBadgeHtml(safetyMap[blend.id]);
+                    infoCol.appendChild(d);
+                    card.classList.add('mix-old-card');
+                }
 
                 topSection.appendChild(infoCol);
 

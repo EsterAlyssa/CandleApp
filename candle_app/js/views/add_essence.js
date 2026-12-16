@@ -7,6 +7,7 @@ import { buildImageRef, buildImageUrl, getImageUrlFromRecord, uploadImageToCloud
 import { WAX_PRESETS, SCENT_PRESETS, findWaxPreset, findScentPreset } from '../presets.js';
 import { DEFAULT_DENSITY, DEFAULT_DROPS_PER_ML, gramsToMl, mlToGrams } from '../fragranza.js';
 import * as Store from '../store.js';
+import { SCENT_USES, USE_UNKNOWN_LABEL } from '../scent_use.js';
 
 export async function renderAddEssence(container, categoryParam) {
     console.log('[VIEW] Rendering Add Essence, categoryParam:', categoryParam);
@@ -90,6 +91,38 @@ export async function renderAddEssence(container, categoryParam) {
             });
             noteGroup.appendChild(noteTypeSelect);
             wrapper.appendChild(noteGroup);
+        }
+
+        // --- USO: candele o solo ambiente/umidificatore (Solo Essenze) ---
+        let useSelect = null;
+        if (isEssence) {
+            const useGroup = document.createElement('div');
+            useGroup.className = 'input-group';
+            const useLabel = document.createElement('label');
+            useLabel.className = 'input-label';
+            useLabel.textContent = 'Tipo di essenza';
+            useGroup.appendChild(useLabel);
+
+            useSelect = document.createElement('select');
+            useSelect.className = 'input-field';
+            useSelect.id = 'add-use-type';
+            const opt0 = document.createElement('option');
+            opt0.value = '';
+            opt0.textContent = `${USE_UNKNOWN_LABEL}`;
+            useSelect.appendChild(opt0);
+            Object.entries(SCENT_USES).forEach(([v, u]) => {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = `${u.candle ? '🕯️' : '💧'} ${u.label}`;
+                useSelect.appendChild(opt);
+            });
+            useGroup.appendChild(useSelect);
+
+            const useNote = document.createElement('p');
+            useNote.className = 'form-note';
+            useNote.textContent = 'Le essenze "idrosolubili", "per ambiente", "per vaschette dei termosifoni" o "per umidificatori" non si legano alla cera: vanno solo in diffusori e umidificatori. Se l\'etichetta non è chiara: 2-3 gocce in un cucchiaino d\'olio di semi; se si mescola limpida è liposolubile (ok per candele), se si separa o intorbida è idrosolubile.';
+            useGroup.appendChild(useNote);
+            wrapper.appendChild(useGroup);
         }
 
         let familySelect = null;
@@ -286,6 +319,7 @@ export async function renderAddEssence(container, categoryParam) {
                     }
                     
                     // --- CARICAMENTO CAPACITÀ ORIGINALE (Edit Mode) ---
+                    if (useSelect && existing.tech_data?.use_type) useSelect.value = existing.tech_data.use_type;
                     if (isEssence && initialQtyInput && existing.tech_data?.initial_quantity) {
                         initialQtyInput.querySelector('.input-field').value = toShown(existing.tech_data.initial_quantity);
                     }
@@ -372,6 +406,8 @@ export async function renderAddEssence(container, categoryParam) {
                     if (num > 0) existingTechData[key] = num;
                     else delete existingTechData[key];
                 };
+                if (useSelect && useSelect.value) existingTechData.use_type = useSelect.value;
+                else delete existingTechData.use_type;
                 setOptional('density', densityField);
                 setOptional('drops_per_ml', dropsField);
 

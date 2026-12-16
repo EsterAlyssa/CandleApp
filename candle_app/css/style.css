@@ -3326,3 +3326,27 @@ textarea.input-field {
     font-size: 0.85rem;
     text-overflow: ellipsis;
 }
+
+/* ===== Uso essenze (candele / solo ambiente) ===== */
+.use-badge, .mix-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.5;
+    margin-top: 2px;
+}
+.use-candle_fragrance, .use-essential_oil, .mix-ok { background: #d7f0e3; color: #0b5d3b; }
+.use-room, .mix-unsafe { background: #fde2dd; color: #9c2a16; }
+.use-unknown, .mix-unknown { background: #ececec; color: #555; }
+html.dark .use-candle_fragrance, html.dark .use-essential_oil, html.dark .mix-ok { background: #1f4d39; color: #bdf0d6; }
+html.dark .use-room, html.dark .mix-unsafe { background: #5a2219; color: #ffd2c8; }
+html.dark .use-unknown, html.dark .mix-unknown { background: #3a3a3a; color: #ddd; }
+.mix-old-card { opacity: 0.8; border: 1px dashed #c0533f !important; }
+
+.inv-filter-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+    .inv-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inv-filter-bar .inv-filter-select:last-child { grid-column: 1 / -1; }
+}

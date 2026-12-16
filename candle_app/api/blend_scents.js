@@ -4,7 +4,16 @@ const sql = neon(process.env.DATABASE_URL);
 export default async function handler(req, res) {
     try {
         if (req.method === 'GET') {
-            const { blend_id } = req.query;
+            const { blend_id, user_id } = req.query;
+            if (!blend_id && user_id) {
+                // Tutte le associazioni dei mix di un utente
+                const all = await sql`
+                    SELECT bs.blend_id, bs.scent_id, bs.note_type
+                    FROM blend_scents bs JOIN blends b ON b.id = bs.blend_id
+                    WHERE b.user_id = ${user_id}
+                `;
+                return res.status(200).json(all);
+            }
             if (!blend_id) return res.status(400).json({ error: 'blend_id mancante' });
 
             const result = await sql`SELECT scent_id, note_type FROM blend_scents WHERE blend_id = ${blend_id}`;
@@ -28,7 +37,16 @@ export default async function handler(req, res) {
         }
 
         if (req.method === 'DELETE') {
-            const { blend_id } = req.query;
+            const { blend_id, user_id } = req.query;
+            if (!blend_id && user_id) {
+                // Tutte le associazioni dei mix di un utente
+                const all = await sql`
+                    SELECT bs.blend_id, bs.scent_id, bs.note_type
+                    FROM blend_scents bs JOIN blends b ON b.id = bs.blend_id
+                    WHERE b.user_id = ${user_id}
+                `;
+                return res.status(200).json(all);
+            }
             if (!blend_id) return res.status(400).json({ error: 'blend_id mancante' });
 
             await sql`DELETE FROM blend_scents WHERE blend_id = ${blend_id}`;
