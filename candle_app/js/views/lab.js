@@ -31,6 +31,12 @@ export async function renderLab(container, param) {
     title.classList.add('page-title');
     wrapper.appendChild(title);
 
+    const modeSwitch = document.createElement('div');
+    modeSwitch.className = 'lab-mode-switch';
+    modeSwitch.innerHTML = `<button type="button" class="mode-btn active">🕯️ Candela</button><button type="button" class="mode-btn" data-go="diffuser">💧 Diffusore</button>`;
+    modeSwitch.querySelector('[data-go]').onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'diffuser' }));
+    wrapper.appendChild(modeSwitch);
+
     // --- Current user (vercel) ---
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     const userId = user?.id;

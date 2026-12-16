@@ -3352,3 +3352,53 @@ html.dark .use-unknown, html.dark .mix-unknown { background: #3a3a3a; color: #dd
 }
 .mix-humidifier { background: #dbeafc; color: #1a4f8a; }
 html.dark .mix-humidifier { background: #1d3a5c; color: #cfe3ff; }
+
+/* ===== Laboratorio: switch Candela / Diffusore ===== */
+.lab-mode-switch, .intensity-row {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 0 auto 16px;
+    max-width: 420px;
+}
+.mode-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.mode-btn.active {
+    background: var(--md-sys-color-tertiary, #006b5b);
+    color: var(--md-sys-color-on-tertiary, #fff);
+    border-color: transparent;
+}
+.intensity-row { margin: 0; max-width: none; }
+
+/* ===== Diffusore ===== */
+.diffuser-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.diffuser-chip {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 8px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.diffuser-chip .chip-name { font-weight: 700; }
+.diffuser-chip .chip-meta { font-size: 0.75rem; color: var(--md-sys-color-on-surface-variant); }
+.diffuser-chip.selected { border: 2px solid var(--md-sys-color-primary); background: var(--md-sys-color-primary-container, #cdeee2); }
+.diffuser-chip.disabled { opacity: 0.5; }
+.diffuser-settings { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; align-items: end; }
+@media (max-width: 600px) { .diffuser-settings { grid-template-columns: 1fr; } }
+.diffuser-result { margin: 16px 0; padding: 16px; border-radius: 16px; background: var(--md-sys-color-surface-container); }
+.diffuser-save { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.diffuser-save .input-field { flex: 1 1 200px; }
+.diffuser-recipes { display: grid; gap: 12px; }

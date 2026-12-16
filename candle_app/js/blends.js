@@ -65,7 +65,7 @@ export async function saveBlendScents(blendId, essences) {
 
     try {
         // PONTE API: Delete associazioni esistenti
-        await fetch(`/api/blend-scents?blend_id=${blendId}`, { method: 'DELETE' });
+        await fetch(`/api/blend_scents?blend_id=${blendId}`, { method: 'DELETE' });
 
         // Deduplica per (scent_id, note_type) e tiene solo note valide
         const seen = new Set();
@@ -81,7 +81,7 @@ export async function saveBlendScents(blendId, essences) {
         if (rows.length === 0) return;
 
         // PONTE API: Insert nuove associazioni in batch
-        const res = await fetch('/api/blend-scents', {
+        const res = await fetch('/api/blend_scents', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ rows })
@@ -98,7 +98,7 @@ export async function loadBlendScents(blendId) {
     if (!blendId) return [];
     try {
         // PONTE API: Fetch blend_scents
-        const res = await fetch(`/api/blend-scents?blend_id=${blendId}`);
+        const res = await fetch(`/api/blend_scents?blend_id=${blendId}`);
         if (!res.ok) return [];
         const data = await res.json();
         return data || [];
