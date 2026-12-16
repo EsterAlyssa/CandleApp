@@ -192,7 +192,7 @@ export async function renderInventory(container) {
                     data = await res.json();
                 } else if (category === 'Candele') {
                     // Migrato: Fetch API Vercel
-                    const res = await fetch(`/api/candles?user_id=${userId}`);
+                    const res = await fetch(`/api/candles?user_id=${userId}&limit=1000`);
                     if (!res.ok) throw new Error('Errore caricamento candele');
                     data = await res.json();
                 } else {
@@ -722,10 +722,20 @@ export async function renderInventory(container) {
                     e.stopPropagation();
                     let infoText = `Nome: ${item.name}\n`;
                     const notes = [];
-                    const idsToFetch = [];
-                    if(item.head_scent_id) idsToFetch.push(item.head_scent_id);
-                    if(item.heart_scent_id) idsToFetch.push(item.heart_scent_id);
-                    if(item.base_scent_id) idsToFetch.push(item.base_scent_id);
+                    // Essenze del mix: prima la tabella ponte (più essenze per nota), poi le colonne singole
+                    let rows = [];
+                    try {
+                        const bsRes = await fetch(`/api/blend_scents?blend_id=${item.id}`);
+                        if (bsRes.ok) rows = await bsRes.json();
+                    } catch (err) { console.warn('Errore fetch blend_scents', err); }
+                    if (!rows || rows.length === 0) {
+                        rows = [
+                            item.head_scent_id ? { scent_id: item.head_scent_id, note_type: 'head' } : null,
+                            item.heart_scent_id ? { scent_id: item.heart_scent_id, note_type: 'heart' } : null,
+                            item.base_scent_id ? { scent_id: item.base_scent_id, note_type: 'base' } : null
+                        ].filter(Boolean);
+                    }
+                    const idsToFetch = Array.from(new Set(rows.map(r => r.scent_id)));
 
                     if(idsToFetch.length > 0) {
                         try {
@@ -734,10 +744,10 @@ export async function renderInventory(container) {
                                 const scents = await res.json();
                                 const scentMap = {};
                                 (scents || []).forEach(s => scentMap[s.id] = s.name);
-
-                                if(item.head_scent_id) notes.push(`Testa: ${scentMap[item.head_scent_id] || 'Sconosciuta'}`);
-                                if(item.heart_scent_id) notes.push(`Cuore: ${scentMap[item.heart_scent_id] || 'Sconosciuta'}`);
-                                if(item.base_scent_id) notes.push(`Fondo: ${scentMap[item.base_scent_id] || 'Sconosciuta'}`);
+                                const labels = { head: 'Testa', heart: 'Cuore', base: 'Fondo' };
+                                ['head', 'heart', 'base'].forEach(nt => {
+                                    rows.filter(r => r.note_type === nt).forEach(r => notes.push(`${labels[nt]}: ${scentMap[r.scent_id] || 'Sconosciuta'}`));
+                                });
                             }
                         } catch(err) { console.warn('Errore fetch nomi essenze', err); }
                     }
@@ -745,7 +755,7 @@ export async function renderInventory(container) {
                     infoText += notes.length > 0 ? '\nNote olfattive:\n' + notes.join('\n') : '\nNote olfattive: Nessuna specificata';
 
                     try {
-                        const cRes = await fetch(`/api/candles?blend_id=${item.id}&user_id=${userId}`);
+                        const cRes = await fetch(`/api/candles?blend_ids=${item.id}&user_id=${userId}&limit=1000`);
                         if (cRes.ok) {
                             const candles = await cRes.json();
                             if (candles && candles.length > 0) {

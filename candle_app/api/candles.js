@@ -4,7 +4,9 @@ const sql = neon(process.env.DATABASE_URL);
 export default async function handler(req, res) {
     try {
         if (req.method === 'GET') {
-            const { id, user_id, blend_ids, limit, count } = req.query;
+            const { id, user_id, blend_id, limit, count } = req.query;
+            // Accetta sia blend_ids (lista) sia blend_id (singolo)
+            const blend_ids = req.query.blend_ids || blend_id;
             let result;
             const limitNum = parseInt(limit) || 50;
 
