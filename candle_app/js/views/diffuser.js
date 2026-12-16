@@ -197,9 +197,9 @@ export async function renderDiffuser(container) {
         saveBtn.onclick = async () => {
             const name = saveRow.querySelector('input').value.trim() || selected.map(s => s.name).join(' + ');
             try {
-                const res = await fetch('/api/diffuser', {
+                const res = await fetch('/api/recipes', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_id: userId, name, blend_id: selectedBlendId, scents: selected, water_ml: waterMl, intensity })
+                    body: JSON.stringify({ user_id: userId, kind: 'diffuser', name, blend_id: selectedBlendId, scents: selected, base_ml: waterMl, level: intensity })
                 });
                 if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Errore di salvataggio');
                 await loadRecipes();
@@ -222,7 +222,7 @@ export async function renderDiffuser(container) {
         let recipes = [];
         let failed = false;
         try {
-            const r = await fetch(`/api/diffuser?user_id=${userId}`);
+            const r = await fetch(`/api/recipes?user_id=${userId}&kind=diffuser`);
             if (r.ok) recipes = await r.json(); else failed = true;
         } catch (e) { failed = true; }
         savedList.innerHTML = '';
@@ -230,6 +230,8 @@ export async function renderDiffuser(container) {
         if (!recipes.length) { savedList.innerHTML = '<p class="empty-text">Nessuna ricetta salvata.</p>'; return; }
         recipes.forEach(rc => {
             const scents = Array.isArray(rc.scents) ? rc.scents : [];
+            rc.water_ml = parseFloat(rc.base_ml) || 250;
+            rc.intensity = parseFloat(rc.level) || 4;
             const lines = splitDrops(totalDropsFor(rc.water_ml, rc.intensity), scents);
             const card = document.createElement('div');
             card.className = 'essence-card fluid-essence-card diffuser-recipe-card';
@@ -241,7 +243,7 @@ export async function renderDiffuser(container) {
             card.querySelectorAll('[data-r]').forEach(st => {
                 st.onclick = async (ev) => {
                     ev.stopPropagation();
-                    await fetch('/api/diffuser', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: rc.id, rating: parseInt(st.dataset.r) }) });
+                    await fetch('/api/recipes', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: rc.id, rating: parseInt(st.dataset.r) }) });
                     loadRecipes();
                 };
             });
@@ -267,7 +269,7 @@ export async function renderDiffuser(container) {
             delBtn.innerHTML = '<span class="material-symbols-outlined btn-icon" style="font-size:16px;">delete</span>Elimina';
             delBtn.onclick = async () => {
                 if (!confirm(`Eliminare la ricetta "${rc.name}"?`)) return;
-                await fetch(`/api/diffuser?id=${rc.id}`, { method: 'DELETE' });
+                await fetch(`/api/recipes?id=${rc.id}`, { method: 'DELETE' });
                 loadRecipes();
             };
             actions.appendChild(useBtn);
