@@ -39,7 +39,7 @@ export async function renderBatch(container) {
     const scentsById = {};
     scentArr.forEach(s => { scentsById[s.id] = s; });
 
-    const waxPer = waxGrams(selectedMold, wax);
+    const waxPer = waxGrams(selectedMold, wax, fragrancePct);
     const lines = splitFragrance(fragranceGrams(waxPer, fragrancePct), selectedEssences, scentsById);
 
     // Righe di fabbisogno: cera + una per essenza. need = grammi per candela.

@@ -84,7 +84,8 @@ export async function renderGuide(container, logId) {
     // Quantità per tutte le candele prodotte (più candele uguali: N × una)
     const fragPct = fragrancePctOf(log);
     const nCandles = candleCountOf(log);
-    const waxPer = parseFloat(log.total_wax_used) || waxGrams(mold, wax);
+    // Ricalcolata dallo stampo con la formula attuale (cera + fragranza = stampo pieno)
+    const waxPer = mold ? waxGrams(mold, wax, fragPct) : (parseFloat(log.total_wax_used) || waxGrams(mold, wax, fragPct));
     const effectiveWax = formatNum(waxPer * nCandles);
     const fragG = fragranceGrams(waxPer * nCandles, fragPct);
     const many = nCandles > 1;

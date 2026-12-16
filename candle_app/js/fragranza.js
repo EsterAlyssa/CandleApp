@@ -61,16 +61,25 @@ export function candleCountOf(log) {
 }
 
 // --- Cera e fragranza totali ---
-// Cera = capacità stampo (g d'acqua) × fattore di conversione della cera.
-export function waxGrams(mold, wax) {
+// Lo stampo pieno = capacità (g d'acqua) × densità della cera: è il peso
+// TOTALE della candela, cera + fragranza. La percentuale di fragranza è sul
+// totale (come la indicano i fornitori, es. "dosaggio 8%"): così cera e
+// fragranza insieme riempiono lo stampo giusto, senza traboccare né avanzi.
+export function moldFillGrams(mold, wax) {
     const cap = mold?.quantity_g || 100;
     const factor = wax?.tech_data?.conversion_factor || 0.90;
-    return Math.round(cap * factor);
+    return cap * factor;
 }
 
-// Fragranza = percentuale sulla cera (non arrotondata: la ripartizione
-// fra le essenze parte dal valore esatto, si arrotonda solo in uscita).
-export const fragranceGrams = (waxG, pct) => waxG * pct / 100;
+// Cera da sciogliere = totale − fragranza
+export function waxGrams(mold, wax, pct = DEFAULT_FRAGRANCE_PCT) {
+    return Math.round(moldFillGrams(mold, wax) * (1 - pct / 100));
+}
+
+// Fragranza a partire dalla cera: è la pct% del totale (cera + fragranza),
+// quindi fragranza = cera × pct / (100 − pct). Non arrotondata: la
+// ripartizione fra le essenze parte dal valore esatto.
+export const fragranceGrams = (waxG, pct) => pct >= 100 ? 0 : waxG * pct / (100 - pct);
 
 // Ripartisce i grammi di fragranza fra le essenze selezionate.
 // essences: [{ id, name, note_type }]
@@ -137,8 +146,8 @@ export async function consumeScents(lines, scentsById = {}) {
 
 // Totale fragranza: in gocce se ci sono essenze, altrimenti in grammi.
 export function fragranceTotalHtml(fragG, lines, pct) {
-    if (!lines || lines.length === 0) return `<strong>${Math.round(fragG)} g</strong> (${pct}% della cera)`;
-    return `<strong>${formatDrops(totalDrops(lines))}</strong> in tutto (≈ ${formatNum(totalMl(lines))} ml, ${pct}% della cera)`;
+    if (!lines || lines.length === 0) return `<strong>${Math.round(fragG)} g</strong> (${pct}% del totale)`;
+    return `<strong>${formatDrops(totalDrops(lines))}</strong> in tutto (≈ ${formatNum(totalMl(lines))} ml, ${pct}% del totale)`;
 }
 
 // Elenco delle dosi raggruppato per nota (testa, cuore, fondo).

@@ -1,7 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 const sql = neon(process.env.DATABASE_URL);
 
-const KINDS = ['diffuser', 'perfume'];
+const KINDS = ['diffuser', 'reed', 'perfume'];
 
 export default async function handler(req, res) {
     try {
@@ -15,12 +15,12 @@ export default async function handler(req, res) {
         }
 
         if (req.method === 'POST') {
-            const { user_id, kind, name, blend_id, scents, base_ml, level, rating, notes } = req.body;
+            const { user_id, kind, name, blend_id, scents, base_ml, level, rating, notes, base_id } = req.body;
             if (!user_id || !name || !KINDS.includes(kind)) return res.status(400).json({ error: 'Dati mancanti' });
             const result = await sql`
-                INSERT INTO recipes (user_id, kind, name, blend_id, scents, base_ml, level, rating, notes)
+                INSERT INTO recipes (user_id, kind, name, blend_id, scents, base_ml, level, rating, notes, base_id)
                 VALUES (${String(user_id)}, ${kind}, ${name}, ${blend_id || null}, ${JSON.stringify(scents || [])}::jsonb,
-                        ${parseFloat(base_ml) || 250}, ${parseFloat(level) || 4}, ${parseInt(rating) || 0}, ${notes || null})
+                        ${parseFloat(base_ml) || 250}, ${parseFloat(level) || 4}, ${parseInt(rating) || 0}, ${notes || null}, ${base_id || null})
                 RETURNING id
             `;
             return res.status(200).json({ success: true, id: result[0].id });

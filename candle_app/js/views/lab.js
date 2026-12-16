@@ -542,9 +542,9 @@ export async function renderLab(container, param) {
         
         const updateInfo = () => {
             if (!selectedMold) return;
-            const waxAmt = waxGrams(selectedMold, selectedWax);
+            const waxAmt = waxGrams(selectedMold, selectedWax, fragrancePct);
             const fragG = fragranceGrams(waxAmt, fragrancePct);
-            infoDiv.innerHTML = `<p>Cera da sciogliere: <strong>${waxAmt}g</strong> (fisso)</p><p>Fragranza da aggiungere: ${fragranceText(fragG)}</p>`;
+            infoDiv.innerHTML = `<p>Cera da sciogliere: <strong>${waxAmt}g</strong></p><p>Fragranza da aggiungere: ${fragranceText(fragG)}</p>`;
         };
         updateInfo();
         step.appendChild(infoDiv);
@@ -622,7 +622,7 @@ export async function renderLab(container, param) {
         step.appendChild(resH);
 
         const cap = selectedMold?.quantity_g || 100;
-        const waxAmt = waxGrams(selectedMold, selectedWax);
+        const waxAmt = waxGrams(selectedMold, selectedWax, fragrancePct);
         const fragG = fragranceGrams(waxAmt, fragrancePct);
         const doseLines = splitFragrance(fragG, selectedEssences, scentsById);
 
@@ -632,7 +632,7 @@ export async function renderLab(container, param) {
             <h3>${fragranceName || selectedEssences.map(e => e.name).join(', ') || 'Candela'}</h3>
             <div class="recipe-section"><h4>Stampo</h4><p>${selectedMold?.name || '—'}</p></div>
             <div class="recipe-section"><h4>Capacità stampo</h4><p class="recipe-amount">${cap}g</p></div>
-            <div class="recipe-section"><h4>Cera da sciogliere</h4><p>${selectedWax?.name || '—'}: <strong>${waxAmt}g</strong> (fisso)</p></div>
+            <div class="recipe-section"><h4>Cera da sciogliere</h4><p>${selectedWax?.name || '—'}: <strong>${waxAmt}g</strong></p></div>
             <div class="recipe-section"><h4>Fragranza da aggiungere</h4><p>${fragranceText(fragG)}</p></div>
             <div class="recipe-section"><h4>Gocce per essenza</h4>${doseListHtml(doseLines) || '<p>—</p>'}</div>
             <div class="recipe-section"><h4>Famiglia</h4><p>${selectedEssences.map(e => e.family_name).filter(Boolean).join(', ') || '—'}</p></div>

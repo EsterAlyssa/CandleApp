@@ -310,7 +310,7 @@ async function renderDiffuserDashboard(container) {
 
     const [sticks, recipes] = await Promise.all([
         getJson(`/api/inventory?category=diffuser_stick&user_id=${userId}`),
-        getJson(`/api/recipes?user_id=${userId}&kind=diffuser`)
+        getJson(`/api/recipes?user_id=${userId}`)
     ]);
 
     // Promemoria bastoncini
@@ -362,7 +362,7 @@ async function renderDiffuserDashboard(container) {
         card.style.cursor = 'pointer';
         const scents = Array.isArray(rc.scents) ? rc.scents : [];
         card.innerHTML = `
-            <div class="essence-name">${esc(rc.name)}</div>
+            <div class="essence-name">${rc.kind === 'reed' ? '🎋' : '💧'} ${esc(rc.name)}</div>
             <div class="essence-meta">${scents.map(x => esc(x.name)).join(' · ')}</div>
             <div class="essence-stars">${[1,2,3,4,5].map(i => `<span class="essence-star${i <= (rc.rating || 0) ? ' filled' : ''}">★</span>`).join('')}</div>`;
         card.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `diffuser:recipe=${rc.id}` }));

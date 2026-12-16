@@ -92,7 +92,8 @@ export async function renderCandleDetail(container, logId) {
     // Le dosi sono per tutte le candele prodotte in questa registrazione
     const fragPct = fragrancePctOf(log);
     const nCandles = candleCountOf(log);
-    const waxPer = parseFloat(log.total_wax_used) || waxGrams(mold, wax);
+    // Ricalcolata dallo stampo con la formula attuale (cera + fragranza = stampo pieno)
+    const waxPer = mold ? waxGrams(mold, wax, fragPct) : (parseFloat(log.total_wax_used) || waxGrams(mold, wax, fragPct));
     const doseLines = splitFragrance(
         fragranceGrams(waxPer * nCandles, fragPct),
         scentRows.map(r => ({ id: r.scent_id, name: scentMap[r.scent_id] || r.scent_id, note_type: r.note_type })),

@@ -30,7 +30,8 @@ export async function renderInventory(container) {
         const tabs = mode === 'diffuser' ? [
             { id: 'Essenze', label: 'Essenze' },
             { id: 'Fragranze', label: 'Miscele' },
-            { id: 'Bastoncini', label: 'Bastoncini' }
+            { id: 'Bastoncini', label: 'Bastoncini' },
+            { id: 'Basi', label: 'Basi' }
         ] : [
             { id: 'Cere', label: 'Cere' },
             { id: 'Stampi', label: 'Stampi' },
@@ -38,14 +39,15 @@ export async function renderInventory(container) {
             { id: 'Fragranze', label: 'Mix usati' },
             { id: 'Candele', label: 'Candele' }
         ];
-        if (mode === 'diffuser') tabsContainer.classList.add('tabs-3');
+        if (mode === 'diffuser') tabsContainer.classList.add('tabs-4');
 
         // Map UI categories to DB categories
         const categoryMap = {
             'Cere': 'wax',
             'Stampi': 'mold',
             'Essenze': 'scent',
-            'Bastoncini': 'diffuser_stick'
+            'Bastoncini': 'diffuser_stick',
+            'Basi': 'diffuser_base'
         };
 
         // Essenze del mondo: candele -> tutto tranne "solo ambiente"; diffusore -> solo ambiente + da verificare
@@ -241,6 +243,7 @@ export async function renderInventory(container) {
 
             if (category === 'Cere') renderWaxList(data);
             else if (category === 'Bastoncini') renderSticksList(data);
+            else if (category === 'Basi') renderBasesList(data);
             else if (category === 'Stampi') renderMoldGrid(data);
             else if (category === 'Essenze') renderEssenceList(data);
             else if (category === 'Fragranze') await renderFragranzeList(data);
@@ -273,6 +276,19 @@ export async function renderInventory(container) {
                 };
                 row.appendChild(changeBtn);
                 row.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `add-essence:Bastoncini&id=${item.id}` }));
+                listContainer.appendChild(row);
+            });
+        }
+
+        // ===== BASI (DPG, Augeo, alcol... per i bastoncini) =====
+        function renderBasesList(items) {
+            listContainer.style.marginTop = '20px';
+            items.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'wax-row';
+                row.dataset.searchName = item.name || '';
+                row.innerHTML = `<span class="wax-name">${escapeHtmlInv(item.name)}</span><span class="wax-qty">${item.quantity_g ?? 0} ml</span>`;
+                row.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `add-essence:Basi&id=${item.id}` }));
                 listContainer.appendChild(row);
             });
         }
@@ -701,7 +717,7 @@ export async function renderInventory(container) {
 
                     bottomActions.appendChild(btnStock);
                     bottomActions.appendChild(btnAbb);
-                    bottomActions.appendChild(btnCandles);
+                    if (mode !== 'diffuser') bottomActions.appendChild(btnCandles);
                     
                     card.appendChild(bottomActions);
                     card.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `add-essence:Essenze&id=${item.id}` }));

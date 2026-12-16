@@ -43,7 +43,7 @@ export default async function handler(req, res) {
                     // Esecuzione rigorosa per utente loggato
                     result = await sql`
                         SELECT id, name, quantity_g FROM inventory 
-                        WHERE category NOT IN ('mold', 'diffuser_stick') 
+                        WHERE category NOT IN ('mold', 'diffuser_stick', 'diffuser_base') 
                           AND user_id = ${user_id}
                           AND COALESCE(quantity_g, 0) < CASE 
                               WHEN category = 'scent' THEN (COALESCE((tech_data->>'initial_quantity')::numeric, 100) * 0.3)
@@ -55,7 +55,7 @@ export default async function handler(req, res) {
                     // Fallback di sicurezza (Nessun filtro utente - legacy mode)
                     result = await sql`
                         SELECT id, name, quantity_g FROM inventory 
-                        WHERE category NOT IN ('mold', 'diffuser_stick') 
+                        WHERE category NOT IN ('mold', 'diffuser_stick', 'diffuser_base') 
                           AND COALESCE(quantity_g, 0) < CASE 
                               WHEN category = 'scent' THEN (COALESCE((tech_data->>'initial_quantity')::numeric, 100) * 0.3)
                               ELSE ${t}

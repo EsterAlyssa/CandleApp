@@ -31,15 +31,17 @@ export async function renderAddEssence(container, categoryParam) {
         const catLower = category.toLowerCase();
         const isEssence = catLower === 'essenze';
         const isStick = catLower === 'bastoncini';
-        const dbCategory = catLower === 'cere' ? 'wax' : catLower === 'stampi' ? 'mold' : isStick ? 'diffuser_stick' : 'scent';
+        const isBase = catLower === 'basi';
+        const dbCategory = catLower === 'cere' ? 'wax' : catLower === 'stampi' ? 'mold' : isStick ? 'diffuser_stick' : isBase ? 'diffuser_base' : 'scent';
 
         const isEdit = Boolean(editId);
-        const itemWord = isEssence ? "essenza" : isStick ? 'bastoncini' : (category === 'Stampi' ? 'stampo' : 'cera');
+        const itemWord = isEssence ? "essenza" : isStick ? 'bastoncini' : isBase ? 'base' : (category === 'Stampi' ? 'stampo' : 'cera');
         const titleText = isEdit
             ? `Modifica ${itemWord}`
             : isEssence
                 ? "Aggiungi un'essenza"
                 : isStick ? 'Aggiungi bastoncini di cotone'
+                : isBase ? 'Aggiungi una base per diffusori'
                 : `Aggiungi ${category === 'Stampi' ? 'uno stampo' : 'una cera'}`;
         const title = createTitle(titleText, 2);
         title.classList.add('register-title');
@@ -173,8 +175,8 @@ export async function renderAddEssence(container, categoryParam) {
 
         // Campo quantità attuale (Etichetta dinamica)
         // Le essenze si inseriscono in ml (come sulle boccette); il sistema le salva in grammi tramite la densità
-        const qtyLabel = isEssence ? 'Quantità attuale (ml)' : isStick ? 'Bastoncini di ricambio (pezzi)' : 'Quantità (g)';
-        const qtyPlaceholder = isEssence ? 'Quantità in ml' : isStick ? 'es. 5' : category === 'Stampi' ? 'Capacità in grammi' : 'Quantità in grammi';
+        const qtyLabel = isEssence ? 'Quantità attuale (ml)' : isStick ? 'Bastoncini di ricambio (pezzi)' : isBase ? 'Quantità (ml)' : 'Quantità (g)';
+        const qtyPlaceholder = isEssence ? 'Quantità in ml' : isStick ? 'es. 5' : isBase ? 'es. 500' : category === 'Stampi' ? 'Capacità in grammi' : 'Quantità in grammi';
         const qtyInput = createInput(qtyLabel, 'number', 'add-qty', qtyPlaceholder);
         wrapper.appendChild(qtyInput);
 
@@ -193,6 +195,12 @@ export async function renderAddEssence(container, categoryParam) {
             stickNote.className = 'form-note';
             stickNote.textContent = 'Quando il vapore cala o il cotone ingiallisce è ora di cambiarlo. Dal magazzino, con "Cambiato", scali un pezzo e segni la data in un tocco.';
             wrapper.appendChild(stickNote);
+        }
+        if (isBase) {
+            const baseNote = document.createElement('p');
+            baseNote.className = 'form-note';
+            baseNote.textContent = 'Basi tipiche per diffusori a bastoncini: DPG (dipropilenglicole), Augeo, oppure alcol con un po\' d\'acqua. Gli oli vegetali non vanno bene: non salgono nei bastoncini.';
+            wrapper.appendChild(baseNote);
         }
 
         // --- DENSITÀ E CONTAGOCCE (Solo Essenze) ---
@@ -497,7 +505,7 @@ export async function renderAddEssence(container, categoryParam) {
             if (error) {
                 alert('Errore: ' + error.message);
             } else {
-                const tabByCategory = { wax: 'Cere', mold: 'Stampi', scent: 'Essenze', diffuser_stick: 'Bastoncini' };
+                const tabByCategory = { wax: 'Cere', mold: 'Stampi', scent: 'Essenze', diffuser_stick: 'Bastoncini', diffuser_base: 'Basi' };
                 Store.setInventoryTab(tabByCategory[dbCategory] || 'Cere');
                 window.dispatchEvent(new CustomEvent('navigate', { detail: 'inventory' }));
             }
