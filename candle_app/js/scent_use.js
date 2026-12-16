@@ -29,7 +29,8 @@ export function useBadgeHtml(item) {
 }
 
 // Stato di un mix dato l'elenco delle sue essenze:
-// 'unsafe'  -> contiene almeno un'essenza solo ambiente (mix vecchio)
+// 'unsafe'  -> contiene almeno un'essenza solo ambiente
+//              (mix vecchio se già usato in candele, altrimenti mix per umidificatore)
 // 'unknown' -> qualche essenza non ancora classificata
 // 'ok'      -> tutte adatte alle candele
 export function blendSafety(scents) {
@@ -44,7 +45,11 @@ export function blendSafety(scents) {
 export function blendSafetyBadgeHtml(safety) {
     if (!safety) return '';
     if (safety.status === 'unsafe') {
-        return `<span class="mix-badge mix-unsafe" title="Contiene: ${safety.names.join(', ')}">Mix vecchio · non adatto alle candele</span>`;
+        // Già usato per delle candele: è un mix "storico" da non rifare in cera
+        if (safety.usedInCandles) {
+            return `<span class="mix-badge mix-unsafe" title="Contiene: ${safety.names.join(', ')}">Mix vecchio · non adatto alle candele</span>`;
+        }
+        return `<span class="mix-badge mix-humidifier" title="Contiene: ${safety.names.join(', ')}">💧 Mix per umidificatore</span>`;
     }
     if (safety.status === 'unknown') return `<span class="mix-badge mix-unknown">Essenze da verificare</span>`;
     return `<span class="mix-badge mix-ok">Adatto alle candele</span>`;
@@ -56,12 +61,15 @@ export async function loadBlendSafetyMap(userId, blends) {
     const map = {};
     if (!userId) return map;
     try {
-        const [scentsRes, rowsRes] = await Promise.all([
+        const [scentsRes, rowsRes, candlesRes] = await Promise.all([
             fetch(`/api/inventory?category=scent&user_id=${userId}`),
-            fetch(`/api/blend_scents?user_id=${userId}`)
+            fetch(`/api/blend_scents?user_id=${userId}`),
+            fetch(`/api/candles?user_id=${userId}&limit=5000`)
         ]);
         const scents = scentsRes.ok ? await scentsRes.json() : [];
         const rows = rowsRes.ok ? await rowsRes.json() : [];
+        const candles = candlesRes.ok ? await candlesRes.json() : [];
+        const blendsWithCandles = new Set((candles || []).map(c => c.blend_id).filter(Boolean));
         const byId = {};
         (scents || []).forEach(s => { byId[s.id] = s; });
         const idsByBlend = {};
@@ -70,6 +78,7 @@ export async function loadBlendSafetyMap(userId, blends) {
             const ids = idsByBlend[b.id] || new Set();
             if (ids.size === 0) [b.head_scent_id, b.heart_scent_id, b.base_scent_id].forEach(id => id && ids.add(id));
             map[b.id] = blendSafety(Array.from(ids).map(id => byId[id]).filter(Boolean));
+            map[b.id].usedInCandles = blendsWithCandles.has(b.id);
         });
     } catch (e) {
         console.warn('[SCENT_USE] impossibile calcolare lo stato dei mix', e);

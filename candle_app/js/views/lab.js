@@ -313,7 +313,9 @@ export async function renderLab(container, param) {
                     const opt = document.createElement('option');
                     opt.value = b.id;
                     const unsafe = safetyMap[b.id]?.status === 'unsafe';
-                    opt.textContent = unsafe ? `${b.name} (mix vecchio, non adatto)` : b.name;
+                    opt.textContent = unsafe
+                        ? `${b.name} (${safetyMap[b.id].usedInCandles ? 'mix vecchio' : 'per umidificatore'}, non adatto)`
+                        : b.name;
                     // I mix con essenze solo ambiente non si possono usare in cera
                     if (unsafe) opt.disabled = true;
                     mixSelect.appendChild(opt);

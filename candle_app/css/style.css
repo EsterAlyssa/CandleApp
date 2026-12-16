@@ -3350,3 +3350,5 @@ html.dark .use-unknown, html.dark .mix-unknown { background: #3a3a3a; color: #dd
     .inv-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .inv-filter-bar .inv-filter-select:last-child { grid-column: 1 / -1; }
 }
+.mix-humidifier { background: #dbeafc; color: #1a4f8a; }
+html.dark .mix-humidifier { background: #1d3a5c; color: #cfe3ff; }

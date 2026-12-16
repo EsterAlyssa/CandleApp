@@ -706,7 +706,7 @@ export async function renderInventory(container) {
                 safetyEl.className = 'essence-meta';
                 safetyEl.innerHTML = blendSafetyBadgeHtml(safetyMap[item.id]);
                 topSection.appendChild(safetyEl);
-                if (safetyMap[item.id]?.status === 'unsafe') card.classList.add('mix-old-card');
+                if (safetyMap[item.id]?.status === 'unsafe' && safetyMap[item.id]?.usedInCandles) card.classList.add('mix-old-card');
 
                 card.appendChild(topSection);
 
@@ -822,6 +822,7 @@ export async function renderInventory(container) {
                 }
             } catch(e) { console.warn("Errore caricamento dettagli candele", e); }
             const safetyMap = await loadBlendSafetyMap(userId, Object.values(blendMap));
+            Object.values(safetyMap).forEach(sf => { sf.usedInCandles = true; });
 
             items.forEach(log => {
                 const card = document.createElement('div');

@@ -18,6 +18,12 @@ export async function renderEditBlend(container, blendId) {
     title.classList.add('page-title');
     wrapper.appendChild(title);
 
+    const humidifierNote = document.createElement('p');
+    humidifierNote.className = 'form-note';
+    humidifierNote.style.textAlign = 'center';
+    humidifierNote.textContent = '💧 Un mix con essenze per ambiente va nell\'umidificatore, non nella cera: 3–5 gocce totali per 250–300 ml d\'acqua, versate nell\'acqua e non sul filtro.';
+    wrapper.appendChild(humidifierNote);
+
     // --- Current user ---
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     const userId = user?.id;
