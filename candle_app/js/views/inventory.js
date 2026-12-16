@@ -5,7 +5,10 @@
 import { createButton, createTitle } from '../components.js?v=3';
 import { getImageUrlFromRecord, deleteImageFromCloudinary, deleteImageByPublicId } from '../image.js?v=5';
 import * as Store from '../store.js';
-import { SCENT_USES, USE_UNKNOWN_LABEL, getScentUse, useBadgeHtml, loadBlendSafetyMap, blendSafetyBadgeHtml } from '../scent_use.js';
+import { stickStatus, markStickChanged } from '../sticks.js';
+
+const escapeHtmlInv = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { SCENT_USES, USE_UNKNOWN_LABEL, getScentUse, isCandleSafe, useBadgeHtml, loadBlendSafetyMap, blendSafetyBadgeHtml } from '../scent_use.js';
 
 export async function renderInventory(container) {
     console.log('[VIEW] Rendering Inventory...');
@@ -22,22 +25,37 @@ export async function renderInventory(container) {
         const tabsContainer = document.createElement('div');
         tabsContainer.className = 'tabs-container';
 
-        const tabs = [
+        // Ogni mondo ha il suo magazzino
+        const mode = Store.getMode();
+        const tabs = mode === 'diffuser' ? [
+            { id: 'Essenze', label: 'Essenze' },
+            { id: 'Fragranze', label: 'Miscele' },
+            { id: 'Bastoncini', label: 'Bastoncini' }
+        ] : [
             { id: 'Cere', label: 'Cere' },
             { id: 'Stampi', label: 'Stampi' },
             { id: 'Essenze', label: 'Essenze' },
             { id: 'Fragranze', label: 'Mix usati' },
             { id: 'Candele', label: 'Candele' }
         ];
+        if (mode === 'diffuser') tabsContainer.classList.add('tabs-3');
 
         // Map UI categories to DB categories
         const categoryMap = {
             'Cere': 'wax',
             'Stampi': 'mold',
-            'Essenze': 'scent'
+            'Essenze': 'scent',
+            'Bastoncini': 'diffuser_stick'
         };
 
-        let activeTab = Store.getInventoryTab() || 'Cere';
+        // Essenze del mondo: candele -> tutto tranne "solo ambiente"; diffusore -> solo ambiente + da verificare
+        const inWorld = (scent) => {
+            const safe = isCandleSafe(scent);
+            return mode === 'diffuser' ? safe !== true : safe !== false;
+        };
+
+        let activeTab = Store.getInventoryTab() || tabs[0].id;
+        if (!tabs.some(t => t.id === activeTab)) activeTab = tabs[0].id;
 
         tabs.forEach(tab => {
             const btn = document.createElement('button');
@@ -215,17 +233,48 @@ export async function renderInventory(container) {
                 listContainer.innerHTML = `<p class="error-text">Errore: ${error.message}</p>`;
                 return;
             }
+            if (category === 'Essenze' && Array.isArray(data)) data = data.filter(inWorld);
             if (!data || data.length === 0) {
                 listContainer.innerHTML = '<p class="empty-text">Nessun elemento in questa categoria.</p>';
                 return;
             }
 
             if (category === 'Cere') renderWaxList(data);
+            else if (category === 'Bastoncini') renderSticksList(data);
             else if (category === 'Stampi') renderMoldGrid(data);
             else if (category === 'Essenze') renderEssenceList(data);
             else if (category === 'Fragranze') await renderFragranzeList(data);
             else if (category === 'Candele') await renderCandeleList(data);
             applySearch();
+        }
+
+        // ===== BASTONCINI (filtri di cotone del diffusore) =====
+        function renderSticksList(items) {
+            listContainer.style.marginTop = '20px';
+            items.forEach(item => {
+                const st = stickStatus(item);
+                const row = document.createElement('div');
+                row.className = 'wax-row stick-row';
+                row.dataset.searchName = item.name || '';
+                row.innerHTML = `
+                    <div class="stick-info">
+                        <span class="wax-name">${escapeHtmlInv(item.name)}</span>
+                        <span class="stick-meta">${st.text}</span>
+                    </div>
+                    <span class="wax-qty ${st.lowStock ? 'stick-low' : ''}">${item.quantity_g ?? 0} pz</span>`;
+                const changeBtn = document.createElement('button');
+                changeBtn.className = 'outline stick-change-btn' + (st.due ? ' due' : '');
+                changeBtn.innerHTML = '<span class="material-symbols-outlined btn-icon" style="font-size:16px;">autorenew</span>Cambiato';
+                changeBtn.onclick = async (e) => {
+                    e.stopPropagation();
+                    if (!confirm('Hai messo un bastoncino nuovo? Scalo 1 dal magazzino e segno la data di oggi.')) return;
+                    try { await markStickChanged(item); loadList(activeTab); }
+                    catch (err) { alert('Errore: ' + err.message); }
+                };
+                row.appendChild(changeBtn);
+                row.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `add-essence:Bastoncini&id=${item.id}` }));
+                listContainer.appendChild(row);
+            });
         }
 
         // ===== CERE =====
@@ -675,6 +724,13 @@ export async function renderInventory(container) {
         async function renderFragranzeList(items) {
             listContainer.style.marginTop = '20px';
             const safetyMap = await loadBlendSafetyMap(userId, items);
+            // Miscele per umidificatore nel mondo diffusore, tutte le altre (anche i mix vecchi) nelle candele
+            const isHumidifierMix = (b) => safetyMap[b.id]?.status === 'unsafe' && !safetyMap[b.id]?.usedInCandles;
+            items = items.filter(b => mode === 'diffuser' ? isHumidifierMix(b) : !isHumidifierMix(b));
+            if (items.length === 0) {
+                listContainer.innerHTML = `<p class="empty-text">${mode === 'diffuser' ? 'Nessuna miscela per diffusore. Creane una con "Aggiungi un elemento".' : 'Nessun mix in questa categoria.'}</p>`;
+                return;
+            }
             
             items.forEach(item => {
                 const card = document.createElement('div');

@@ -3402,3 +3402,96 @@ html.dark .mix-humidifier { background: #1d3a5c; color: #cfe3ff; }
 .diffuser-save { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .diffuser-save .input-field { flex: 1 1 200px; }
 .diffuser-recipes { display: grid; gap: 12px; }
+
+/* ============================================
+   MONDI: interruttore Candele / Diffusore + colori
+   ============================================ */
+.world-switch {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--md-sys-color-surface-container);
+    border: 1px solid var(--md-sys-color-outline-variant);
+}
+.world-switch button {
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.world-switch button.active {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+}
+@media (max-width: 380px) {
+    .world-switch button { padding: 6px 8px; font-size: 0.75rem; }
+}
+
+/* Diffusore: palette azzurra */
+body.mode-diffuser.light {
+    --md-sys-color-primary: rgb(0 99 154);
+    --md-sys-color-surface-tint: rgb(0 99 154);
+    --md-sys-color-on-primary: rgb(255 255 255);
+    --md-sys-color-primary-container: rgb(206 229 255);
+    --md-sys-color-on-primary-container: rgb(0 75 117);
+    --md-sys-color-tertiary: rgb(0 99 154);
+    --md-sys-color-on-tertiary: rgb(255 255 255);
+    --md-sys-color-background: rgb(246 250 255);
+    --md-sys-color-surface: rgb(246 250 255);
+    --md-sys-color-surface-container: rgb(232 240 248);
+    --md-sys-color-secondary-container: rgb(214 229 245);
+    --md-sys-color-on-secondary-container: rgb(46 70 94);
+}
+body.mode-diffuser.dark {
+    --md-sys-color-primary: rgb(150 204 255);
+    --md-sys-color-surface-tint: rgb(150 204 255);
+    --md-sys-color-on-primary: rgb(0 51 83);
+    --md-sys-color-primary-container: rgb(0 75 117);
+    --md-sys-color-on-primary-container: rgb(206 229 255);
+    --md-sys-color-tertiary: rgb(150 204 255);
+    --md-sys-color-on-tertiary: rgb(0 51 83);
+    --md-sys-color-secondary-container: rgb(44 68 92);
+    --md-sys-color-on-secondary-container: rgb(214 229 245);
+}
+
+/* ===== Bastoncini ===== */
+.tabs-container.tabs-3 { display: flex !important; }
+@media (max-width: 600px) {
+    .inventory-wrapper .tabs-container.tabs-3 { display: grid !important; grid-template-columns: repeat(3, 1fr); }
+    .inventory-wrapper .tabs-container.tabs-3 .tab-btn,
+    .inventory-wrapper .tabs-container.tabs-3 .tab-btn:nth-child(n) { grid-column: auto; }
+}
+.stick-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stick-info { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; }
+.stick-meta { font-size: 0.8rem; color: var(--md-sys-color-on-surface-variant); }
+.stick-low { color: var(--md-sys-color-error) !important; font-weight: 700; }
+.stick-change-btn.due { border-color: var(--md-sys-color-error); color: var(--md-sys-color-error); }
+.diffuser-dash-sticks { display: grid; gap: 10px; margin: 8px 0 16px; }
+.stick-alert {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 14px; border-radius: 14px;
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 0.9rem;
+}
+.stick-alert.due { background: #fde2dd; color: #6b1d10; }
+html.dark .stick-alert.due { background: #5a2219; color: #ffd2c8; }
+.stick-alert button, .stick-change-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--md-sys-color-primary);
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    font: inherit; font-size: 0.82rem; font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.stick-alert.due button { border-color: currentColor; color: inherit; }

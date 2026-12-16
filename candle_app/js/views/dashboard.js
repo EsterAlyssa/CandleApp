@@ -3,9 +3,12 @@
 // ===================================================
 import { createButton, createCard, createTitle, createAlert } from '../components.js?v=3';
 import { getImageUrlFromRecord } from '../image.js?v=5';
+import * as Store from '../store.js';
+import { stickStatus, markStickChanged } from '../sticks.js';
 
 export async function renderDashboard(container) {
     console.log('[VIEW] Rendering Dashboard...');
+    if (Store.getMode() === 'diffuser') return renderDiffuserDashboard(container);
 
     function escapeHtml(unsafe) {
         return String(unsafe)
@@ -287,4 +290,85 @@ export async function renderDashboard(container) {
     resizeObserver.observe(gridContainer);
     window.addEventListener('resize', requestCardLayout);
     requestCardLayout();
+}
+
+// ===================================================
+// HOME DEL MONDO DIFFUSORE
+// ===================================================
+async function renderDiffuserDashboard(container) {
+    const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'dashboard-wrapper';
+
+    const title = createTitle('Diffusore', 2);
+    title.classList.add('dashboard-title');
+    wrapper.appendChild(title);
+
+    const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
+    const userId = user?.id;
+    const getJson = async (url) => { try { const r = await fetch(url); return r.ok ? await r.json() : []; } catch (e) { return []; } };
+
+    const [sticks, recipes] = await Promise.all([
+        getJson(`/api/inventory?category=diffuser_stick&user_id=${userId}`),
+        getJson(`/api/recipes?user_id=${userId}&kind=diffuser`)
+    ]);
+
+    // Promemoria bastoncini
+    const sticksBox = document.createElement('div');
+    sticksBox.className = 'diffuser-dash-sticks';
+    if (!sticks.length) {
+        sticksBox.appendChild(createAlert('Aggiungi i bastoncini di cotone in Magazzino → Bastoncini per avere il promemoria del cambio.', 'info'));
+    }
+    sticks.forEach(item => {
+        const st = stickStatus(item);
+        if (!st.due && !st.lowStock && st.since != null) return;
+        const box = document.createElement('div');
+        box.className = 'stick-alert' + (st.due ? ' due' : '');
+        const lines = [`<strong>${esc(item.name)}</strong>`, esc(st.text)];
+        if (st.lowStock) lines.push(st.qty === 0 ? 'Ricambi finiti: da ricomprare!' : `Resta solo ${st.qty} ricambio`);
+        box.innerHTML = `<div>${lines.join('<br>')}</div>`;
+        if (st.qty > 0) {
+            const btn = document.createElement('button');
+            btn.className = 'outline';
+            btn.innerHTML = '<span class="material-symbols-outlined btn-icon" style="font-size:16px;">autorenew</span>Cambiato';
+            btn.onclick = async () => {
+                try { await markStickChanged(item); window.dispatchEvent(new CustomEvent('navigate', { detail: 'dashboard' })); }
+                catch (e) { alert('Errore: ' + e.message); }
+            };
+            box.appendChild(btn);
+        }
+        sticksBox.appendChild(box);
+    });
+    wrapper.appendChild(sticksBox);
+
+    const btnCreate = createButton('Crea una miscela', 'water_drop', 'btn-primary btn-compact');
+    btnCreate.classList.add('dashboard-create-btn');
+    btnCreate.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'diffuser' }));
+    wrapper.appendChild(btnCreate);
+
+    const subtitle = document.createElement('h3');
+    subtitle.className = 'dashboard-subtitle';
+    subtitle.textContent = 'Le tue ricette preferite';
+    wrapper.appendChild(subtitle);
+
+    const list = document.createElement('div');
+    list.className = 'diffuser-recipes';
+    if (!recipes.length) {
+        list.innerHTML = '<p class="empty-text">Ancora nessuna ricetta: creane una e salvala!</p>';
+    }
+    recipes.slice(0, 5).forEach(rc => {
+        const card = document.createElement('div');
+        card.className = 'essence-card fluid-essence-card';
+        card.style.cursor = 'pointer';
+        const scents = Array.isArray(rc.scents) ? rc.scents : [];
+        card.innerHTML = `
+            <div class="essence-name">${esc(rc.name)}</div>
+            <div class="essence-meta">${scents.map(x => esc(x.name)).join(' · ')}</div>
+            <div class="essence-stars">${[1,2,3,4,5].map(i => `<span class="essence-star${i <= (rc.rating || 0) ? ' filled' : ''}">★</span>`).join('')}</div>`;
+        card.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `diffuser:recipe=${rc.id}` }));
+        list.appendChild(card);
+    });
+    wrapper.appendChild(list);
+
+    container.appendChild(wrapper);
 }

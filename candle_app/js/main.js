@@ -108,6 +108,11 @@ async function navigateTo(rawInput, options = {}) {
     if (!options.skipHistoryPush) Store.pushNavigation(rawInput);
     Store.setCurrentPage(rawInput);
 
+    // Pagine che appartengono a un solo mondo: aprirle porta in quel mondo
+    const worldOf = PAGE_WORLD[pageId];
+    if (worldOf && worldOf !== Store.getMode()) Store.setMode(worldOf);
+    applyMode();
+
     // CUSTOM AUTH: Controllo sessione sincrono
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     
@@ -149,7 +154,7 @@ async function navigateTo(rawInput, options = {}) {
             const buildTopBar = (leftIcon, showLeft = true) => {
                 return `
                     <div class="left-slot">${showLeft ? `<button id="top-back" class="icon-btn square"><span class="material-symbols-outlined">${leftIcon}</span></button>` : ''}</div>
-                    <div class="top-title">${userName}</div>
+                    <div class="top-title">${currentUser ? modeSwitchHtml() : userName}</div>
                     <div class="right-slot"><button id="top-logout" class="btn-link">LogOut</button></div>
                 `;
             };
@@ -184,6 +189,16 @@ async function navigateTo(rawInput, options = {}) {
 
             const logoutBtn = document.getElementById('top-logout');
             if (logoutBtn) logoutBtn.onclick = handleLogout;
+            topBarEl.querySelectorAll('[data-mode]').forEach(b => {
+                b.onclick = () => {
+                    if (b.dataset.mode === Store.getMode()) return;
+                    Store.setMode(b.dataset.mode);
+                    applyMode();
+                    // Pagine comuni restano, le altre portano alla home del nuovo mondo
+                    const shared = ['dashboard', 'inventory', 'info', 'profile'];
+                    navigateTo(shared.includes(pageId) ? pageId : 'dashboard');
+                };
+            });
         } catch (e) { console.warn('[ROUTER] updateTopBarFor failed', e); }
     }
 
@@ -216,7 +231,7 @@ async function navigateTo(rawInput, options = {}) {
             case 'candles-by-essence': await renderCandlesByEssence(frame, param); break;
             case 'edit-blend': await renderEditBlend(frame, param); break;
             case 'batch': await renderBatch(frame); break;
-            case 'diffuser': await renderDiffuser(frame); break;
+            case 'diffuser': await renderDiffuser(frame, param); break;
             case 'profile': await renderProfile(frame); break;
             default: frame.innerHTML = '<h1>Pagina non trovata</h1>';
         }
@@ -243,7 +258,7 @@ function updateActiveIcon(pageIdRaw) {
     document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
     const mapping = {
         'inventory-detail': 'inventory', 'add-essence': 'inventory', 'pairings': 'inventory',
-        'stock': 'inventory', 'edit-blend': 'inventory', 'lab': 'lab', 'batch': 'lab', 'diffuser': 'lab', 'info': 'info',
+        'stock': 'inventory', 'edit-blend': 'inventory', 'lab': 'lab', 'batch': 'lab', 'diffuser': 'diffuser', 'info': 'info',
         'profile': 'profile', 'dashboard': null
     };
     const target = mapping[pageId] || pageId;
@@ -251,10 +266,38 @@ function updateActiveIcon(pageIdRaw) {
     if (activeBtn) activeBtn.classList.add('active');
 }
 
+// ===== MONDI: candele / diffusore =====
+const PAGE_WORLD = {
+    'lab': 'candle', 'batch': 'candle', 'candle-detail': 'candle', 'guide': 'candle', 'candles-by-essence': 'candle',
+    'diffuser': 'diffuser'
+};
+
+function modeSwitchHtml() {
+    const m = Store.getMode();
+    return `<div class="world-switch" role="tablist">
+        <button type="button" data-mode="candle" class="${m === 'candle' ? 'active' : ''}">🕯️ Candele</button>
+        <button type="button" data-mode="diffuser" class="${m === 'diffuser' ? 'active' : ''}">💧 Diffusore</button>
+    </div>`;
+}
+
+let navMode = null;
+function applyMode() {
+    const m = Store.getMode();
+    document.body.classList.toggle('mode-diffuser', m === 'diffuser');
+    document.body.classList.toggle('mode-candle', m === 'candle');
+    if (navMode !== m) initNavbar();
+}
+
 function initNavbar() {
     if (!bottomNav) return;
+    navMode = Store.getMode();
     bottomNav.innerHTML = '';
-    const navItems = [
+    const navItems = navMode === 'diffuser' ? [
+        { id: 'inventory', icon: 'stock.png', label: 'Magazzino' },
+        { id: 'diffuser', icon: 'lab.png', label: 'Crea miscela' },
+        { id: 'info', icon: 'fiore.png', label: 'Info' },
+        { id: 'profile', icon: 'user.png', label: 'Profilo' }
+    ] : [
         { id: 'inventory', icon: 'stock.png', label: 'Magazzino' },
         { id: 'lab', icon: 'lab.png', label: 'Laboratorio' },
         { id: 'info', icon: 'fiore.png', label: 'Info' },
@@ -292,7 +335,7 @@ async function init() {
     });
     window.addEventListener('unhandledrejection', (e) => { console.error('[UNHANDLED REJECTION]', e.reason || e); });
 
-    initNavbar();
+    applyMode();
     
     // Custom Auth Init
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');

@@ -37,20 +37,16 @@ export function splitDrops(totalDrops, essences) {
     return NOTE_ORDER.flatMap(nt => shares.filter(s => s.note_type === nt));
 }
 
-export async function renderDiffuser(container) {
+export async function renderDiffuser(container, param) {
+    const wantedRecipe = /(?:^|[&;])recipe=([^&;]+)/.exec(param || '')?.[1] || null;
     container.innerHTML = '';
     const wrapper = document.createElement('div');
     wrapper.className = 'lab-wrapper diffuser-wrapper';
 
-    const title = createTitle('Diffusore', 2);
+    const title = createTitle('Crea una miscela', 2);
     title.classList.add('page-title');
     wrapper.appendChild(title);
 
-    const switcher = document.createElement('div');
-    switcher.className = 'lab-mode-switch';
-    switcher.innerHTML = `<button type="button" class="mode-btn" data-go="lab">🕯️ Candela</button><button type="button" class="mode-btn active">💧 Diffusore</button>`;
-    switcher.querySelector('[data-go]').onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'lab' }));
-    wrapper.appendChild(switcher);
 
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     const userId = user?.id;
@@ -218,6 +214,18 @@ export async function renderDiffuser(container) {
     savedList.className = 'diffuser-recipes';
     content.appendChild(savedList);
 
+    function applyRecipe(rc, scents) {
+        selected = scents.map(x => ({ ...x }));
+        selectedBlendId = rc.blend_id || null;
+        mixSelect.value = rc.blend_id || '';
+        waterMl = rc.water_ml; waterInput.value = waterMl;
+        intensity = rc.intensity;
+        settings.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) === intensity));
+        update();
+        if (result.isConnected) result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    let loadedRecipes = [];
     async function loadRecipes() {
         let recipes = [];
         let failed = false;
@@ -227,6 +235,7 @@ export async function renderDiffuser(container) {
         } catch (e) { failed = true; }
         savedList.innerHTML = '';
         if (failed) { savedList.innerHTML = '<p class="empty-text">Ricette non disponibili (manca la tabella nel database?).</p>'; return; }
+        loadedRecipes = recipes;
         if (!recipes.length) { savedList.innerHTML = '<p class="empty-text">Nessuna ricetta salvata.</p>'; return; }
         recipes.forEach(rc => {
             const scents = Array.isArray(rc.scents) ? rc.scents : [];
@@ -235,6 +244,7 @@ export async function renderDiffuser(container) {
             const lines = splitDrops(totalDropsFor(rc.water_ml, rc.intensity), scents);
             const card = document.createElement('div');
             card.className = 'essence-card fluid-essence-card diffuser-recipe-card';
+            card.dataset.recipeId = rc.id;
             card.innerHTML = `
                 <div class="essence-name">${escapeHtml(rc.name)}</div>
                 <div class="essence-meta">${rc.water_ml} ml · ${(INTENSITIES.find(i => i.v === rc.intensity) || {}).t || ''}</div>
@@ -252,18 +262,9 @@ export async function renderDiffuser(container) {
             actions.style.flexDirection = 'row';
             actions.style.justifyContent = 'center';
             const useBtn = document.createElement('button');
-            useBtn.className = 'outline';
+            useBtn.className = 'outline use-recipe-btn';
             useBtn.innerHTML = '<span class="material-symbols-outlined btn-icon" style="font-size:16px;">water_drop</span>Usa';
-            useBtn.onclick = () => {
-                selected = scents.map(s => ({ ...s }));
-                selectedBlendId = rc.blend_id || null;
-                mixSelect.value = rc.blend_id || '';
-                waterMl = rc.water_ml; waterInput.value = waterMl;
-                intensity = rc.intensity;
-                settings.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('active', parseInt(x.dataset.v) === intensity));
-                update();
-                result.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            };
+            useBtn.onclick = () => applyRecipe(rc, scents);
             const delBtn = document.createElement('button');
             delBtn.className = 'outline-red';
             delBtn.innerHTML = '<span class="material-symbols-outlined btn-icon" style="font-size:16px;">delete</span>Elimina';
@@ -282,4 +283,6 @@ export async function renderDiffuser(container) {
     update();
     await loadRecipes();
     container.appendChild(wrapper);
+    const wanted = wantedRecipe && loadedRecipes.find(r => String(r.id) === wantedRecipe);
+    if (wanted) applyRecipe(wanted, Array.isArray(wanted.scents) ? wanted.scents : []);
 }

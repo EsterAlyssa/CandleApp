@@ -30,13 +30,16 @@ export async function renderAddEssence(container, categoryParam) {
         const category = rawCategory.trim();
         const catLower = category.toLowerCase();
         const isEssence = catLower === 'essenze';
-        const dbCategory = catLower === 'cere' ? 'wax' : catLower === 'stampi' ? 'mold' : 'scent';
+        const isStick = catLower === 'bastoncini';
+        const dbCategory = catLower === 'cere' ? 'wax' : catLower === 'stampi' ? 'mold' : isStick ? 'diffuser_stick' : 'scent';
 
         const isEdit = Boolean(editId);
+        const itemWord = isEssence ? "essenza" : isStick ? 'bastoncini' : (category === 'Stampi' ? 'stampo' : 'cera');
         const titleText = isEdit
-            ? `Modifica ${isEssence ? "essenza" : (category === 'Stampi' ? 'stampo' : 'cera')}`
+            ? `Modifica ${itemWord}`
             : isEssence
                 ? "Aggiungi un'essenza"
+                : isStick ? 'Aggiungi bastoncini di cotone'
                 : `Aggiungi ${category === 'Stampi' ? 'uno stampo' : 'una cera'}`;
         const title = createTitle(titleText, 2);
         title.classList.add('register-title');
@@ -117,6 +120,8 @@ export async function renderAddEssence(container, categoryParam) {
                 useSelect.appendChild(opt);
             });
             useGroup.appendChild(useSelect);
+            // Nuova essenza dal mondo diffusore: di solito è per ambiente
+            if (!isEdit && Store.getMode() === 'diffuser') useSelect.value = 'room';
 
             const useNote = document.createElement('p');
             useNote.className = 'form-note';
@@ -168,10 +173,27 @@ export async function renderAddEssence(container, categoryParam) {
 
         // Campo quantità attuale (Etichetta dinamica)
         // Le essenze si inseriscono in ml (come sulle boccette); il sistema le salva in grammi tramite la densità
-        const qtyLabel = isEssence ? 'Quantità attuale (ml)' : 'Quantità (g)';
-        const qtyPlaceholder = isEssence ? 'Quantità in ml' : category === 'Stampi' ? 'Capacità in grammi' : 'Quantità in grammi';
+        const qtyLabel = isEssence ? 'Quantità attuale (ml)' : isStick ? 'Bastoncini di ricambio (pezzi)' : 'Quantità (g)';
+        const qtyPlaceholder = isEssence ? 'Quantità in ml' : isStick ? 'es. 5' : category === 'Stampi' ? 'Capacità in grammi' : 'Quantità in grammi';
         const qtyInput = createInput(qtyLabel, 'number', 'add-qty', qtyPlaceholder);
         wrapper.appendChild(qtyInput);
+
+        // --- BASTONCINI: ogni quanto cambiarli e ultimo cambio ---
+        let stickEveryField = null;
+        let stickLastField = null;
+        if (isStick) {
+            const everyGrp = createInput('Cambiarlo ogni (giorni)', 'number', 'add-stick-every', 'es. 14');
+            stickEveryField = everyGrp.querySelector('.input-field');
+            stickEveryField.value = '14';
+            wrapper.appendChild(everyGrp);
+            const lastGrp = createInput('Ultimo cambio', 'date', 'add-stick-last', '');
+            stickLastField = lastGrp.querySelector('.input-field');
+            wrapper.appendChild(lastGrp);
+            const stickNote = document.createElement('p');
+            stickNote.className = 'form-note';
+            stickNote.textContent = 'Quando il vapore cala o il cotone ingiallisce è ora di cambiarlo. Dal magazzino, con "Cambiato", scali un pezzo e segni la data in un tocco.';
+            wrapper.appendChild(stickNote);
+        }
 
         // --- DENSITÀ E CONTAGOCCE (Solo Essenze) ---
         // Servono a convertire ml in grammi e a dire all'utente quante gocce usare.
@@ -235,7 +257,7 @@ export async function renderAddEssence(container, categoryParam) {
         imgGroup.className = 'input-group';
         const imgLabel = document.createElement('label');
         imgLabel.className = 'input-label';
-        imgLabel.textContent = `Foto ${isEssence ? 'essenza' : (category === 'Stampi' ? 'stampo' : 'cera')} (opzionale)`;
+        imgLabel.textContent = `Foto ${itemWord} (opzionale)`;
         imgGroup.appendChild(imgLabel);
 
         const imgInput = document.createElement('input');
@@ -320,6 +342,8 @@ export async function renderAddEssence(container, categoryParam) {
                     
                     // --- CARICAMENTO CAPACITÀ ORIGINALE (Edit Mode) ---
                     if (useSelect && existing.tech_data?.use_type) useSelect.value = existing.tech_data.use_type;
+                    if (stickEveryField && existing.tech_data?.change_every_days) stickEveryField.value = existing.tech_data.change_every_days;
+                    if (stickLastField && existing.tech_data?.last_changed) stickLastField.value = existing.tech_data.last_changed;
                     if (isEssence && initialQtyInput && existing.tech_data?.initial_quantity) {
                         initialQtyInput.querySelector('.input-field').value = toShown(existing.tech_data.initial_quantity);
                     }
@@ -424,6 +448,14 @@ export async function renderAddEssence(container, categoryParam) {
                 }
             }
 
+            if (isStick) {
+                existingTechData = existingTechData || {};
+                const every = parseInt(stickEveryField.value);
+                if (every > 0) existingTechData.change_every_days = every; else delete existingTechData.change_every_days;
+                if (stickLastField.value) existingTechData.last_changed = stickLastField.value; else delete existingTechData.last_changed;
+                record.quantity_g = parseInt(qtyInput.querySelector('.input-field')?.value) || 0;
+            }
+
             if (waxFields) {
                 existingTechData = existingTechData || {};
                 const setNum = (key, field) => {
@@ -465,7 +497,7 @@ export async function renderAddEssence(container, categoryParam) {
             if (error) {
                 alert('Errore: ' + error.message);
             } else {
-                const tabByCategory = { wax: 'Cere', mold: 'Stampi', scent: 'Essenze' };
+                const tabByCategory = { wax: 'Cere', mold: 'Stampi', scent: 'Essenze', diffuser_stick: 'Bastoncini' };
                 Store.setInventoryTab(tabByCategory[dbCategory] || 'Cere');
                 window.dispatchEvent(new CustomEvent('navigate', { detail: 'inventory' }));
             }

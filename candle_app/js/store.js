@@ -252,3 +252,16 @@ if (typeof window !== 'undefined') {
         resetWizard
     };
 }
+
+// --- MONDO (candele / diffusore) ---
+const MODE_KEY = 'candleapp_mode';
+export const MODES = ['candle', 'diffuser'];
+
+export function getMode() {
+    const m = localStorage.getItem(MODE_KEY);
+    return MODES.includes(m) ? m : 'candle';
+}
+
+export function setMode(mode) {
+    if (MODES.includes(mode)) localStorage.setItem(MODE_KEY, mode);
+}
