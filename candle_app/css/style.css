@@ -3533,3 +3533,19 @@ html.dark .family-badge.family-contrast { background: #6b4a10 !important; color:
     border: none; background: transparent; color: var(--md-sys-color-primary);
     font: inherit; font-weight: 700; font-size: 1rem; padding: 8px 16px; cursor: pointer; border-radius: 999px;
 }
+
+/* ===== Nuova creazione ===== */
+.create-question { text-align: center; font-size: 1.05rem; opacity: .8; margin: 4px 0 16px; }
+.create-options { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.create-option {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 24px 16px; border-radius: 18px; cursor: pointer;
+    border: 1px solid var(--border-color, rgba(0,0,0,.1));
+    background: var(--card-bg, rgba(255,255,255,.6)); color: inherit; font: inherit;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.create-option:active { transform: scale(.98); }
+.create-icon { font-size: 2.4rem; line-height: 1; }
+.create-title { font-weight: 700; font-size: 1.1rem; }
+.create-desc { font-size: .85rem; opacity: .7; text-align: center; }
+.create-resume { display: block; margin: 18px auto 0; background: none; border: none; color: inherit; text-decoration: underline; opacity: .75; cursor: pointer; font: inherit; }

@@ -54,9 +54,9 @@ export async function renderDashboard(container) {
         wrapper.appendChild(createAlert(dbAlert.text, dbAlert.variant));
     }
 
-    const btnCreate = createButton('Crea una nuova candela', 'add_circle', 'btn-primary btn-compact');
+    const btnCreate = createButton('Nuova creazione', 'auto_awesome', 'btn-primary btn-compact');
     btnCreate.classList.add('dashboard-create-btn');
-    btnCreate.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'lab' }));
+    btnCreate.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'create' }));
     wrapper.appendChild(btnCreate);
 
     const subtitle = document.createElement('h3');
@@ -345,7 +345,7 @@ async function renderDiffuserDashboard(container) {
     });
     wrapper.appendChild(sticksBox);
 
-    const btnCreate = createButton('Crea una miscela', 'water_drop', 'btn-primary btn-compact');
+    const btnCreate = createButton('Crea un nuovo mix', 'water_drop', 'btn-primary btn-compact');
     btnCreate.classList.add('dashboard-create-btn');
     btnCreate.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'diffuser' }));
     wrapper.appendChild(btnCreate);

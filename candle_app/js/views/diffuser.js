@@ -101,13 +101,6 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
 
     // Nel mondo Candele: interruttore Candela / Bastoncini (stesse essenze liposolubili)
     function renderKindSwitch() {}
-    if (fixedKind === 'reed') {
-        const sw = document.createElement('div');
-        sw.className = 'lab-mode-switch';
-        sw.innerHTML = '<button type="button" class="mode-btn" data-go="lab">🕯️ Candela</button><button type="button" class="mode-btn active">🎋 Bastoncini</button>';
-        sw.querySelector('[data-go]').onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'lab' }));
-        wrapper.appendChild(sw);
-    }
 
     const content = document.createElement('div');
     content.className = 'lab-content';
@@ -132,7 +125,7 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     // --- Essenze ---
     const essH = document.createElement('h3');
     essH.className = 'lab-section-title';
-    essH.textContent = 'Essenze';
+    essH.textContent = '2 · Fragranza';
     content.appendChild(essH);
 
     const essGrid = document.createElement('div');
@@ -190,6 +183,14 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     settings.className = 'diffuser-settings';
     content.appendChild(settings);
 
+    // Ordine come per la candela: prima il contenitore (acqua o flacone), poi la fragranza
+    const settingsH = document.createElement('h3');
+    settingsH.className = 'lab-section-title';
+    settingsH.textContent = fixedKind === 'reed' ? '1 · Flacone e base' : '1 · Acqua';
+    content.insertBefore(settingsH, mixGroup);
+    content.insertBefore(settings, mixGroup);
+    content.insertBefore(essH, mixGroup); // "2 · Fragranza" sopra la scelta del mix
+
     function renderSettings() {
         const d = KINDS[kind];
         settings.innerHTML = `
@@ -235,6 +236,10 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     // --- Risultato ---
     const result = document.createElement('div');
     result.className = 'lab-recipe diffuser-result';
+    const resultH = document.createElement('h3');
+    resultH.className = 'lab-section-title';
+    resultH.textContent = '3 · Dosi';
+    content.appendChild(resultH);
     content.appendChild(result);
 
     function resultHtml() {
