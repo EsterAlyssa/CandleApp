@@ -3264,12 +3264,12 @@ textarea.input-field {
     align-items: center;
     max-width: 640px;
     margin: 12px auto 0;
-    padding: 0 16px;
+    padding: 0;
     box-sizing: border-box;
 }
 .inv-search-icon {
     position: absolute;
-    left: 28px;
+    left: 12px;
     color: var(--md-sys-color-on-surface-variant);
     pointer-events: none;
     font-size: 20px;
@@ -3291,7 +3291,7 @@ textarea.input-field {
 .inv-search-input:focus { outline: none; border-color: var(--md-sys-color-primary); }
 .inv-search-clear {
     position: absolute;
-    right: 22px;
+    right: 6px;
     background: transparent;
     border: none;
     padding: 4px;
@@ -3495,3 +3495,38 @@ html.dark .stick-alert.due { background: #5a2219; color: #ffd2c8; }
     white-space: nowrap;
 }
 .stick-alert.due button { border-color: currentColor; color: inherit; }
+
+/* Armonia (♥) e contrasto (⚡): colori fissi, uguali in entrambi i mondi */
+.lab-select-card.harmony { border-color: #c2477a !important; background: #fbe3ee !important; }
+.lab-select-card.contrast { border-color: #b26b00 !important; background: #fff0d6 !important; }
+.family-badge.family-harmony { background: #f7c9dc !important; color: #7a1f47 !important; }
+.family-badge.family-contrast { background: #ffdca3 !important; color: #6b4000 !important; }
+html.dark .lab-select-card.harmony { border-color: #f08cb5 !important; background: #4a2234 !important; }
+html.dark .lab-select-card.contrast { border-color: #f0b54d !important; background: #47330f !important; }
+html.dark .family-badge.family-harmony { background: #6e2a48 !important; color: #ffd9e8 !important; }
+html.dark .family-badge.family-contrast { background: #6b4a10 !important; color: #ffe2b0 !important; }
+
+/* ===== Finestra informativa ===== */
+.app-modal-overlay {
+    position: fixed; inset: 0; z-index: 2000;
+    background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    animation: fadeIn 0.15s ease-out;
+}
+.app-modal {
+    width: 100%; max-width: 420px; max-height: 80vh; overflow: auto;
+    background: var(--md-sys-color-surface-container, #fff);
+    color: var(--md-sys-color-on-surface);
+    border-radius: 24px;
+    padding: 22px 22px 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+.app-modal-title { margin: 0 0 12px; color: var(--md-sys-color-primary); font-size: 1.2rem; }
+.app-modal-body ul { padding-left: 18px; }
+.app-modal-body .dose-list { padding-left: 0; }
+.app-modal-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.app-modal-ok {
+    border: none; background: transparent; color: var(--md-sys-color-primary);
+    font: inherit; font-weight: 700; font-size: 1rem; padding: 8px 16px; cursor: pointer; border-radius: 999px;
+}

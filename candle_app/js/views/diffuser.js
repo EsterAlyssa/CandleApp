@@ -139,15 +139,15 @@ export async function renderDiffuser(container, param) {
     essGrid.className = 'diffuser-chips';
     content.appendChild(essGrid);
 
-    // Prima le essenze per ambiente, poi le altre
-    const sortedEssences = [...(essences || [])].sort((a, b) => {
-        const ra = isCandleSafe(a) === false ? 0 : 1, rb = isCandleSafe(b) === false ? 0 : 1;
-        return ra - rb || (a.name || '').localeCompare(b.name || '');
-    });
+    // In cima le essenze adatte al tipo scelto:
+    // umidificatore -> idrosolubili; bastoncini -> liposolubili (le stesse delle candele)
+    const suits = (e) => kind === 'reed' ? isCandleSafe(e) === true : isCandleSafe(e) === false;
+    const sortedEssences = () => [...(essences || [])].sort((a, b) =>
+        (suits(b) - suits(a)) || (a.name || '').localeCompare(b.name || ''));
 
     function renderChips() {
         essGrid.innerHTML = '';
-        sortedEssences.forEach(e => {
+        sortedEssences().forEach(e => {
             const nt = e.tech_data?.note_type || '';
             const isSel = selected.some(s => s.id === e.id);
             const chip = document.createElement('button');
@@ -155,7 +155,7 @@ export async function renderDiffuser(container, param) {
             chip.className = 'diffuser-chip' + (isSel ? ' selected' : '') + (!nt ? ' disabled' : '');
             chip.innerHTML = `<span class="chip-name">${escapeHtml(e.name)}</span>
                 <span class="chip-meta">${nt ? NOTE_LABELS[nt] : 'senza nota'}${e.family_id && familiesMap[e.family_id] ? ' · ' + escapeHtml(familiesMap[e.family_id]) : ''}</span>
-                ${isCandleSafe(e) === false ? '' : useBadgeHtml(e)}`;
+                ${suits(e) ? '' : useBadgeHtml(e)}`;
             chip.onclick = () => {
                 if (!nt) { alert('Assegna prima la nota olfattiva a questa essenza dal magazzino.'); return; }
                 if (isSel) selected = selected.filter(s => s.id !== e.id);
@@ -225,7 +225,7 @@ export async function renderDiffuser(container, param) {
         localStorage.setItem('candleapp_diffuser_kind', k);
         if (!keepValues) { baseMl = KINDS[k].defaultMl; level = KINDS[k].defaultLevel; }
         intro.textContent = k === 'reed'
-            ? 'Fragranza e base nel flacone, poi i bastoncini. Girali ogni 3–4 giorni per ravvivare il profumo.'
+            ? 'Per i bastoncini servono essenze liposolubili (le stesse delle candele) sciolte in una base. Girali ogni 3–4 giorni per ravvivare il profumo.'
             : 'Scegli un mix o le singole essenze: ti dico quante gocce mettere nell\'acqua. Versale sempre nell\'acqua, mai sul filtro di cotone.';
         renderKindSwitch();
         renderSettings();
@@ -263,7 +263,7 @@ export async function renderDiffuser(container, param) {
                 <li><span class="dose-note">Bastoncini</span> <strong>${reedsFor(baseMl)}</strong> (più bastoncini = profumo più forte, ma finisce prima)</li>
             </ul>
             ${baseShort ? `<p class="form-note" style="color:var(--md-sys-color-error)">⚠️ Di ${escapeHtml(base.name)} ne restano ${formatNum(base.quantity_g || 0)} ml.</p>` : ''}
-            ${anyRoom ? '<p class="form-note">Le essenze idrosolubili non sempre si legano con DPG o Augeo: fai prima una prova in un bicchierino (1:1). Se resta limpido va bene, se si separa o intorbida no.</p>' : ''}`;
+            ${anyRoom ? '<p class="form-note">Per i bastoncini vanno le essenze liposolubili, le stesse delle candele. Quelle idrosolubili sono già diluite e spesso non si legano con DPG o Augeo: se vuoi provarle, fai prima una prova in un bicchierino (1:1). Se resta limpido va bene, se si separa o intorbida no.</p>' : ''}`;
     }
 
     function update() {

@@ -227,3 +227,21 @@ export function createIconButton(iconName, extraClass = '') {
     btn.appendChild(span);
     return btn;
 }
+// Finestra informativa dell'app (al posto di alert(), che mostra l'indirizzo del sito)
+export function showInfoModal(title, bodyHtml) {
+    const overlay = document.createElement('div');
+    overlay.className = 'app-modal-overlay';
+    overlay.innerHTML = `
+        <div class="app-modal" role="dialog" aria-modal="true">
+            <h3 class="app-modal-title"></h3>
+            <div class="app-modal-body">${bodyHtml}</div>
+            <div class="app-modal-actions"><button type="button" class="app-modal-ok">Ok</button></div>
+        </div>`;
+    overlay.querySelector('.app-modal-title').textContent = title;
+    const close = () => overlay.remove();
+    overlay.querySelector('.app-modal-ok').onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay) close(); };
+    document.body.appendChild(overlay);
+    overlay.querySelector('.app-modal-ok').focus();
+    return close;
+}

@@ -6,7 +6,7 @@
 export const SCENT_USES = {
     candle_fragrance: { label: 'Fragranza per candele (liposolubile)', short: 'Per candele', candle: true },
     essential_oil:    { label: 'Olio essenziale puro 100%',            short: 'Olio essenziale', candle: true },
-    room:             { label: 'Essenza per ambiente / idrosolubile',  short: 'Solo ambiente', candle: false }
+    room:             { label: 'Essenza per ambiente / idrosolubile',  short: 'Idrosolubile', candle: false }
 };
 
 export const USE_UNKNOWN_LABEL = 'Da verificare';

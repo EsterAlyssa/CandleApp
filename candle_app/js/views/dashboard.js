@@ -67,7 +67,7 @@ export async function renderDashboard(container) {
     // 1. Creiamo il contenitore base
     const gridContainer = document.createElement('div');
     gridContainer.className = 'items-container items-grid';
-    gridContainer.style.marginTop = '16px';
+    gridContainer.style.marginTop = '0';
 
     // 2. Importiamo lo stesso algoritmo di layout perfetto di inventory.js
     let isLayoutPending = false;
@@ -92,8 +92,10 @@ export async function renderDashboard(container) {
             gridContainer.style.gridTemplateColumns = `repeat(auto-fill, minmax(${cardMinWidth}px, 1fr))`;
             gridContainer.style.gap = `${dynamicGap}px`;
 
-            gridContainer.style.paddingLeft = `${dynamicGap}px`;
-            gridContainer.style.paddingRight = `${dynamicGap}px`;
+            // Una sola colonna: allineata al resto della pagina (nessun rientro in più)
+            const sidePad = maxCards > 1 ? dynamicGap : 0;
+            gridContainer.style.paddingLeft = `${sidePad}px`;
+            gridContainer.style.paddingRight = `${sidePad}px`;
             gridContainer.style.boxSizing = 'border-box';
             gridContainer.style.width = '100%';
         });
@@ -281,6 +283,8 @@ export async function renderDashboard(container) {
     // disponibile il numero di colonne coincide tra le due pagine
     const gridWrapper = document.createElement('div');
     gridWrapper.className = 'inventory-wrapper';
+    gridWrapper.style.paddingTop = '0';
+    wrapper.style.paddingBottom = '0';
     gridWrapper.appendChild(gridContainer);
 
     container.appendChild(wrapper);

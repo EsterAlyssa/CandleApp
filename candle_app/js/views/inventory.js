@@ -2,7 +2,7 @@
 // INVENTORY.JS - Gestione Magazzino (Custom Vercel Auth)
 // ===================================================
 
-import { createButton, createTitle } from '../components.js?v=3';
+import { createButton, createTitle, showInfoModal } from '../components.js?v=3';
 import { getImageUrlFromRecord, deleteImageFromCloudinary, deleteImageByPublicId } from '../image.js?v=5';
 import * as Store from '../store.js';
 import { stickStatus, markStickChanged } from '../sticks.js';
@@ -160,8 +160,10 @@ export async function renderInventory(container) {
                     listContainer.style.display = 'grid';
                     listContainer.style.gridTemplateColumns = `repeat(auto-fill, minmax(${minWidth}px, 1fr))`;
                     listContainer.style.gap = `${dynamicGap}px`;
-                    listContainer.style.paddingLeft = `${dynamicGap}px`;
-                    listContainer.style.paddingRight = `${dynamicGap}px`;
+                    // Una sola colonna: allineata a bottone e ricerca (nessun rientro in più)
+                    const sidePad = maxCards > 1 ? dynamicGap : 0;
+                    listContainer.style.paddingLeft = `${sidePad}px`;
+                    listContainer.style.paddingRight = `${sidePad}px`;
                 } else {
                     listContainer.style.display = 'flex';
                     listContainer.style.flexDirection = 'column';
@@ -792,7 +794,6 @@ export async function renderInventory(container) {
                 btnInfo.innerHTML = '<span class="material-symbols-outlined btn-icon" style="font-size: 16px;">info</span>Info';
                 btnInfo.onclick = async (e) => {
                     e.stopPropagation();
-                    let infoText = `Nome: ${item.name}\n`;
                     const notes = [];
                     // Essenze del mix: prima la tabella ponte (più essenze per nota), poi le colonne singole
                     let rows = [];
@@ -824,22 +825,25 @@ export async function renderInventory(container) {
                         } catch(err) { console.warn('Errore fetch nomi essenze', err); }
                     }
 
-                    infoText += notes.length > 0 ? '\nNote olfattive:\n' + notes.join('\n') : '\nNote olfattive: Nessuna specificata';
+                    let html = notes.length > 0
+                        ? `<ul class="dose-list">${notes.map(n => { const [k, ...v] = n.split(': '); return `<li><span class="dose-note">${escapeHtmlInv(k)}</span> ${escapeHtmlInv(v.join(': '))}</li>`; }).join('')}</ul>`
+                        : '<p>Nessuna essenza specificata.</p>';
 
-                    try {
-                        const cRes = await fetch(`/api/candles?blend_ids=${item.id}&user_id=${userId}&limit=1000`);
-                        if (cRes.ok) {
-                            const candles = await cRes.json();
-                            if (candles && candles.length > 0) {
-                                const candleNames = candles.map((c, idx) => `Candela del ${new Date(c.created_at).toLocaleDateString('it-IT')}`);
-                                infoText += `\n\nCandele in cui è presente:\n${candleNames.join('\n')}`;
-                            } else {
-                                infoText += '\n\nCandele in cui è presente: nessuna';
+                    if (mode === 'diffuser') {
+                        html += '<p class="form-note">Per le dosi apri "Crea una miscela" e scegli questo mix.</p>';
+                    } else {
+                        try {
+                            const cRes = await fetch(`/api/candles?blend_ids=${item.id}&user_id=${userId}&limit=1000`);
+                            if (cRes.ok) {
+                                const candles = await cRes.json();
+                                html += candles && candles.length > 0
+                                    ? `<p><strong>Candele fatte con questo mix:</strong></p><ul>${candles.map(c => `<li>Candela del ${new Date(c.created_at).toLocaleDateString('it-IT')}</li>`).join('')}</ul>`
+                                    : '<p><strong>Candele fatte con questo mix:</strong> nessuna</p>';
                             }
-                        }
-                    } catch(err) { infoText += '\n\nErrore nel recupero candele associate.'; }
+                        } catch(err) { html += '<p>Errore nel recupero delle candele associate.</p>'; }
+                    }
 
-                    alert(infoText);
+                    showInfoModal(item.name, html);
                 };
 
                 const btnModifica = document.createElement('button');
