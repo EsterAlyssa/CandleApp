@@ -3462,11 +3462,14 @@ body.mode-diffuser.dark {
 }
 
 /* ===== Bastoncini ===== */
-.tabs-container.tabs-4 { display: flex !important; }
+.tabs-container.tabs-3, .tabs-container.tabs-6 { display: flex !important; }
 @media (max-width: 600px) {
-    .inventory-wrapper .tabs-container.tabs-4 { display: grid !important; grid-template-columns: repeat(4, 1fr); }
-    .inventory-wrapper .tabs-container.tabs-4 .tab-btn,
-    .inventory-wrapper .tabs-container.tabs-4 .tab-btn:nth-child(n) { grid-column: auto; }
+    .inventory-wrapper .tabs-container.tabs-3,
+    .inventory-wrapper .tabs-container.tabs-6 { display: grid !important; grid-template-columns: repeat(3, 1fr); }
+    .inventory-wrapper .tabs-container.tabs-3 .tab-btn,
+    .inventory-wrapper .tabs-container.tabs-3 .tab-btn:nth-child(n),
+    .inventory-wrapper .tabs-container.tabs-6 .tab-btn,
+    .inventory-wrapper .tabs-container.tabs-6 .tab-btn:nth-child(n) { grid-column: auto; white-space: normal; line-height: 1.15; }
 }
 .stick-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .stick-info { display: flex; flex-direction: column; flex: 1 1 160px; min-width: 0; }

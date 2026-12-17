@@ -21,7 +21,7 @@ import { renderGuide } from './views/guide.js';
 import { renderCandlesByEssence } from './views/candles_by_essence.js';
 import { renderEditBlend } from './views/edit_blend.js?v=4';
 import { renderBatch } from './views/batch.js';
-import { renderDiffuser } from './views/diffuser.js';
+import { renderDiffuser, renderReed } from './views/diffuser.js';
 import * as Store from './store.js';
 
 await loadEnv();
@@ -160,7 +160,7 @@ async function navigateTo(rawInput, options = {}) {
             };
 
             // LOGICA DI ROUTING (Casetta vs Freccia)
-            const isHomeLevel = ['inventory', 'lab', 'diffuser', 'info', 'profile'].includes(pageId);
+            const isHomeLevel = ['inventory', 'lab', 'reed', 'diffuser', 'info', 'profile'].includes(pageId);
             
             if (pageId === 'dashboard') {
                 // Dalla Dashboard: Casetta 🏠 -> porta alla Home (Landing con slider)
@@ -232,6 +232,7 @@ async function navigateTo(rawInput, options = {}) {
             case 'edit-blend': await renderEditBlend(frame, param); break;
             case 'batch': await renderBatch(frame); break;
             case 'diffuser': await renderDiffuser(frame, param); break;
+            case 'reed': await renderReed(frame, param); break;
             case 'profile': await renderProfile(frame); break;
             default: frame.innerHTML = '<h1>Pagina non trovata</h1>';
         }
@@ -258,7 +259,7 @@ function updateActiveIcon(pageIdRaw) {
     document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
     const mapping = {
         'inventory-detail': 'inventory', 'add-essence': 'inventory', 'pairings': 'inventory',
-        'stock': 'inventory', 'edit-blend': 'inventory', 'lab': 'lab', 'batch': 'lab', 'diffuser': 'diffuser', 'info': 'info',
+        'stock': 'inventory', 'edit-blend': 'inventory', 'lab': 'lab', 'batch': 'lab', 'reed': 'lab', 'diffuser': 'diffuser', 'info': 'info',
         'profile': 'profile', 'dashboard': null
     };
     const target = mapping[pageId] || pageId;
@@ -269,6 +270,7 @@ function updateActiveIcon(pageIdRaw) {
 // ===== MONDI: candele / diffusore =====
 const PAGE_WORLD = {
     'lab': 'candle', 'batch': 'candle', 'candle-detail': 'candle', 'guide': 'candle', 'candles-by-essence': 'candle',
+    'reed': 'candle',
     'diffuser': 'diffuser'
 };
 
@@ -276,7 +278,7 @@ function modeSwitchHtml() {
     const m = Store.getMode();
     return `<div class="world-switch" role="tablist">
         <button type="button" data-mode="candle" class="${m === 'candle' ? 'active' : ''}">🕯️ Candele</button>
-        <button type="button" data-mode="diffuser" class="${m === 'diffuser' ? 'active' : ''}">💧 Diffusore</button>
+        <button type="button" data-mode="diffuser" class="${m === 'diffuser' ? 'active' : ''}">💧 Umidificatore</button>
     </div>`;
 }
 

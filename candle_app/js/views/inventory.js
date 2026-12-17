@@ -30,16 +30,16 @@ export async function renderInventory(container) {
         const tabs = mode === 'diffuser' ? [
             { id: 'Essenze', label: 'Essenze' },
             { id: 'Fragranze', label: 'Miscele' },
-            { id: 'Bastoncini', label: 'Bastoncini' },
-            { id: 'Basi', label: 'Basi' }
+            { id: 'Bastoncini', label: 'Filtri di cotone' }
         ] : [
             { id: 'Cere', label: 'Cere' },
             { id: 'Stampi', label: 'Stampi' },
+            { id: 'Basi', label: 'Basi' },
             { id: 'Essenze', label: 'Essenze' },
             { id: 'Fragranze', label: 'Mix usati' },
             { id: 'Candele', label: 'Candele' }
         ];
-        if (mode === 'diffuser') tabsContainer.classList.add('tabs-4');
+        tabsContainer.classList.add(`tabs-${tabs.length}`);
 
         // Map UI categories to DB categories
         const categoryMap = {
@@ -169,8 +169,8 @@ export async function renderInventory(container) {
                     listContainer.style.flexDirection = 'column';
                     listContainer.style.alignItems = 'center';
                     listContainer.style.gap = `${Math.max(14, dynamicGap)}px`;
-                    listContainer.style.paddingLeft = '16px';
-                    listContainer.style.paddingRight = '16px';
+                    listContainer.style.paddingLeft = '0';
+                    listContainer.style.paddingRight = '0';
                 }
             });
         };

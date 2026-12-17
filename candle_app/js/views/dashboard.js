@@ -304,7 +304,7 @@ async function renderDiffuserDashboard(container) {
     const wrapper = document.createElement('div');
     wrapper.className = 'dashboard-wrapper';
 
-    const title = createTitle('Diffusore', 2);
+    const title = createTitle('Umidificatore', 2);
     title.classList.add('dashboard-title');
     wrapper.appendChild(title);
 
@@ -314,14 +314,14 @@ async function renderDiffuserDashboard(container) {
 
     const [sticks, recipes] = await Promise.all([
         getJson(`/api/inventory?category=diffuser_stick&user_id=${userId}`),
-        getJson(`/api/recipes?user_id=${userId}`)
+        getJson(`/api/recipes?user_id=${userId}&kind=diffuser`)
     ]);
 
     // Promemoria bastoncini
     const sticksBox = document.createElement('div');
     sticksBox.className = 'diffuser-dash-sticks';
     if (!sticks.length) {
-        sticksBox.appendChild(createAlert('Aggiungi i bastoncini di cotone in Magazzino → Bastoncini per avere il promemoria del cambio.', 'info'));
+        sticksBox.appendChild(createAlert('Aggiungi i bastoncini di cotone in Magazzino → Filtri di cotone per avere il promemoria del cambio.', 'info'));
     }
     sticks.forEach(item => {
         const st = stickStatus(item);
@@ -366,7 +366,7 @@ async function renderDiffuserDashboard(container) {
         card.style.cursor = 'pointer';
         const scents = Array.isArray(rc.scents) ? rc.scents : [];
         card.innerHTML = `
-            <div class="essence-name">${rc.kind === 'reed' ? '🎋' : '💧'} ${esc(rc.name)}</div>
+            <div class="essence-name">💧 ${esc(rc.name)}</div>
             <div class="essence-meta">${scents.map(x => esc(x.name)).join(' · ')}</div>
             <div class="essence-stars">${[1,2,3,4,5].map(i => `<span class="essence-star${i <= (rc.rating || 0) ? ' filled' : ''}">★</span>`).join('')}</div>`;
         card.onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: `diffuser:recipe=${rc.id}` }));

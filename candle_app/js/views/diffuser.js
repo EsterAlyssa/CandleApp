@@ -61,7 +61,10 @@ export function splitMl(totalMl, essences, scentsById = {}) {
 export const reedsFor = (ml) => Math.max(3, Math.min(12, Math.round(ml / 100 * 6)));
 const totalDropsFor = (ml, lvl) => Math.max(1, Math.round(lvl * ml / 250));
 
-export async function renderDiffuser(container, param) {
+// Umidificatore (mondo Umidificatore) e bastoncini (mondo Candele) sono due pagine
+export const renderReed = (container, param) => renderDiffuser(container, param, 'reed');
+
+export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     const params = {};
     String(param || '').split(/[&;]/).forEach(p => { const [k, v] = p.split('='); if (k) params[k] = v || ''; });
     const wantedRecipe = params.recipe || null;
@@ -70,7 +73,7 @@ export async function renderDiffuser(container, param) {
     const wrapper = document.createElement('div');
     wrapper.className = 'lab-wrapper diffuser-wrapper';
 
-    const title = createTitle('Crea una miscela', 2);
+    const title = createTitle(fixedKind === 'reed' ? 'Diffusore a bastoncini' : 'Crea una miscela', 2);
     title.classList.add('page-title');
     wrapper.appendChild(title);
 
@@ -89,24 +92,21 @@ export async function renderDiffuser(container, param) {
     const scentsById = {};
     (essences || []).forEach(e => { scentsById[e.id] = e; });
 
-    let kind = KINDS[params.kind] ? params.kind : (localStorage.getItem('candleapp_diffuser_kind') || 'diffuser');
-    if (!KINDS[kind]) kind = 'diffuser';
+    let kind = fixedKind;
     let selected = [];          // [{ id, name, note_type }]
     let selectedBlendId = null;
     let baseMl = KINDS[kind].defaultMl;
     let level = KINDS[kind].defaultLevel;
     let baseId = bases[0]?.id || '';
 
-    // --- Tipo di diffusore ---
-    const kindSwitch = document.createElement('div');
-    kindSwitch.className = 'lab-mode-switch';
-    wrapper.appendChild(kindSwitch);
-    function renderKindSwitch() {
-        kindSwitch.innerHTML = Object.entries(KINDS).map(([k, d]) =>
-            `<button type="button" class="mode-btn${k === kind ? ' active' : ''}" data-kind="${k}">${d.label}</button>`).join('');
-        kindSwitch.querySelectorAll('[data-kind]').forEach(b => {
-            b.onclick = () => { if (b.dataset.kind !== kind) setKind(b.dataset.kind); };
-        });
+    // Nel mondo Candele: interruttore Candela / Bastoncini (stesse essenze liposolubili)
+    function renderKindSwitch() {}
+    if (fixedKind === 'reed') {
+        const sw = document.createElement('div');
+        sw.className = 'lab-mode-switch';
+        sw.innerHTML = '<button type="button" class="mode-btn" data-go="lab">🕯️ Candela</button><button type="button" class="mode-btn active">🎋 Bastoncini</button>';
+        sw.querySelector('[data-go]').onclick = () => window.dispatchEvent(new CustomEvent('navigate', { detail: 'lab' }));
+        wrapper.appendChild(sw);
     }
 
     const content = document.createElement('div');
@@ -222,7 +222,6 @@ export async function renderDiffuser(container, param) {
 
     function setKind(k, keepValues = false) {
         kind = k;
-        localStorage.setItem('candleapp_diffuser_kind', k);
         if (!keepValues) { baseMl = KINDS[k].defaultMl; level = KINDS[k].defaultLevel; }
         intro.textContent = k === 'reed'
             ? 'Per i bastoncini servono essenze liposolubili (le stesse delle candele) sciolte in una base. Girali ogni 3–4 giorni per ravvivare il profumo.'
@@ -307,9 +306,6 @@ export async function renderDiffuser(container, param) {
 
     function applyRecipe(rc) {
         const scents = Array.isArray(rc.scents) ? rc.scents : [];
-        if (rc.kind !== kind && KINDS[rc.kind]) {
-            kind = rc.kind; localStorage.setItem('candleapp_diffuser_kind', kind);
-        }
         selected = scents.map(x => ({ ...x }));
         selectedBlendId = rc.blend_id || null;
         mixSelect.value = rc.blend_id || '';
@@ -381,15 +377,12 @@ export async function renderDiffuser(container, param) {
         });
     }
 
-    // Ricetta richiesta dalla home: carica quella (anche se di un altro tipo)
+    // Ricetta richiesta dalla home
+    setKind(kind);
     if (wantedRecipe) {
-        const all = await getJson(`/api/recipes?user_id=${userId}`);
+        const all = await getJson(`/api/recipes?user_id=${userId}&kind=${kind}`);
         const wanted = all.find(r => String(r.id) === wantedRecipe);
-        if (wanted && KINDS[wanted.kind]) kind = wanted.kind;
-        setKind(kind);
         if (wanted) applyRecipe(wanted);
-    } else {
-        setKind(kind);
     }
     await loadRecipes();
     container.appendChild(wrapper);
