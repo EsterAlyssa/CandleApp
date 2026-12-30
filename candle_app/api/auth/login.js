@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import { signToken } from '../_auth.js';
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -34,11 +34,7 @@ export default async function handler(req, res) {
         }
 
         // 3. Generazione Token di Sessione
-        const token = jwt.sign(
-            { id: user.id, email: user.email },
-            process.env.JWT_SECRET,
-            { expiresIn: '7d' }
-        );
+        const token = signToken(user);
 
         // 4. Data sanitization (MAI inviare l'hash al client frontend!)
         delete user.password_hash;

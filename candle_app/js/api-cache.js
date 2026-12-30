@@ -23,6 +23,29 @@ export function clearApiCache() {
     inflight.clear();
 }
 
+// Aggiunge il token di accesso, salva quello rinnovato e, se la sessione
+// non è valida, riporta alla pagina di accesso.
+async function apiFetch(input, init, url) {
+    if (url.pathname.startsWith('/api/auth/')) return nativeFetch(input, init);
+    const headers = new Headers(init.headers || {});
+    const token = localStorage.getItem('candle_token');
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const res = await nativeFetch(input, { ...init, headers });
+
+    // Ignora le risposte arrivate dopo un'uscita o un nuovo accesso
+    if (localStorage.getItem('candle_token') !== token) return res;
+    const renewed = res.headers.get('X-Candle-Token');
+    if (renewed) localStorage.setItem('candle_token', renewed);
+    if (res.status === 401 && localStorage.getItem('candle_user')) {
+        localStorage.removeItem('candle_token');
+        localStorage.removeItem('candle_user');
+        clearApiCache();
+        alert('Per proteggere i tuoi dati, accedi di nuovo.');
+        window.dispatchEvent(new CustomEvent('navigate', { detail: 'login' }));
+    }
+    return res;
+}
+
 window.fetch = async function (input, init = {}) {
     let url;
     try {
@@ -38,7 +61,7 @@ window.fetch = async function (input, init = {}) {
     // Scrittura: invalida tutto e prosegui
     if (method !== 'GET') {
         clearApiCache();
-        return nativeFetch(input, init);
+        return apiFetch(input, init, url);
     }
 
     const key = url.pathname + url.search;
@@ -46,7 +69,7 @@ window.fetch = async function (input, init = {}) {
     if (hit && Date.now() - hit.time < hit.ttl) return toResponse(hit);
 
     if (!inflight.has(key)) {
-        const p = nativeFetch(input, init).then(async (res) => {
+        const p = apiFetch(input, init, url).then(async (res) => {
             if (!res.ok) { inflight.delete(key); return { passthrough: res }; }
             const body = await res.text();
             const entry = {

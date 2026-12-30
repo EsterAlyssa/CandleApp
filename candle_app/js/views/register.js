@@ -171,8 +171,11 @@ export function renderRegister(container) {
     };
 
     const loadGoogleScript = () => {
-        if (document.getElementById('google-gsi-script')) {
-            initGoogleClient();
+        const existing = document.getElementById('google-gsi-script');
+        if (existing) {
+            // Lo script può essere ancora in caricamento
+            if (window.google?.accounts) initGoogleClient();
+            else existing.addEventListener('load', initGoogleClient);
             return;
         }
         const script = document.createElement('script');
