@@ -6,7 +6,7 @@
 // ===================================================
 import { createButton, createTitle } from '../components.js?v=3';
 import { NOTE_RATIOS, NOTE_ORDER, NOTE_LABELS, formatDrops, formatNum, dropsPerMlOf } from '../fragranza.js';
-import { isCandleSafe, useBadgeHtml } from '../scent_use.js';
+import { isCandleSafe, isHumidifierSafe, loadBlendSafetyMap, useBadgeHtml } from '../scent_use.js';
 import { loadBlendScents, mapScentRows } from '../blends.js';
 
 const KINDS = {
@@ -81,7 +81,7 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     const userId = user?.id;
 
     const getJson = async (url) => { try { const r = await fetch(url); return r.ok ? await r.json() : []; } catch (e) { return []; } };
-    const [essences, blends, familiesData, bases] = await Promise.all([
+    const [essences, allBlends, familiesData, bases] = await Promise.all([
         getJson(`/api/inventory?category=scent&user_id=${userId}`),
         getJson(`/api/blends?user_id=${userId}`),
         getJson('/api/families'),
@@ -91,6 +91,13 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     (familiesData || []).forEach(f => { familiesMap[f.id] = f.name_it || ''; });
     const scentsById = {};
     (essences || []).forEach(e => { scentsById[e.id] = e; });
+
+    // Umidificatore: solo i mix fatti interamente di essenze idrosolubili
+    let blends = allBlends || [];
+    if (fixedKind === 'diffuser') {
+        const safetyMap = await loadBlendSafetyMap(userId, blends);
+        blends = blends.filter(b => safetyMap[b.id]?.humidifierSafe);
+    }
 
     let kind = fixedKind;
     let selected = [];          // [{ id, name, note_type }]
@@ -132,15 +139,17 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
     essGrid.className = 'diffuser-chips';
     content.appendChild(essGrid);
 
-    // In cima le essenze adatte al tipo scelto:
-    // umidificatore -> idrosolubili; bastoncini -> liposolubili (le stesse delle candele)
-    const suits = (e) => kind === 'reed' ? isCandleSafe(e) === true : isCandleSafe(e) === false;
-    const sortedEssences = () => [...(essences || [])].sort((a, b) =>
+    // Umidificatore: solo le idrosolubili, le altre non si mostrano.
+    // Bastoncini: tutte, con in cima le liposolubili (le stesse delle candele).
+    const suits = (e) => kind === 'reed' ? isCandleSafe(e) === true : isHumidifierSafe(e);
+    const sortedEssences = () => (essences || []).filter(e => kind === 'reed' || suits(e)).sort((a, b) =>
         (suits(b) - suits(a)) || (a.name || '').localeCompare(b.name || ''));
 
     function renderChips() {
         essGrid.innerHTML = '';
-        sortedEssences().forEach(e => {
+        const list = sortedEssences();
+        if (!list.length) essGrid.innerHTML = `<p class="empty-text">${kind === 'reed' ? 'Nessuna essenza in magazzino.' : 'Nessuna essenza idrosolubile in magazzino.'}</p>`;
+        list.forEach(e => {
             const nt = e.tech_data?.note_type || '';
             const isSel = selected.some(s => s.id === e.id);
             const chip = document.createElement('button');
@@ -246,11 +255,9 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
         if (kind === 'diffuser') {
             const lines = splitDrops(totalDropsFor(baseMl, level), selected);
             const tot = lines.reduce((a, l) => a + l.drops, 0);
-            const roomOnly = selected.every(s => isCandleSafe(scentsById[s.id]) === false);
             return `
                 <h3>💧 ${formatDrops(tot)} in ${formatNum(baseMl)} ml d'acqua</h3>
-                <ul class="dose-list">${lines.map(l => `<li><span class="dose-note">${NOTE_LABELS[l.note_type]}</span> ${escapeHtml(l.name)}: <strong>${formatDrops(l.drops)}</strong></li>`).join('')}</ul>
-                ${roomOnly ? '' : '<p class="form-note">Gli oli puri (non idrosolubili) galleggiano e intasano il filtro di cotone: usali solo in diffusori senza filtro.</p>'}`;
+                <ul class="dose-list">${lines.map(l => `<li><span class="dose-note">${NOTE_LABELS[l.note_type]}</span> ${escapeHtml(l.name)}: <strong>${formatDrops(l.drops)}</strong></li>`).join('')}</ul>`;
         }
         // Bastoncini: fragranza = level% del flacone, il resto è base
         const fragMl = baseMl * level / 100;
@@ -311,6 +318,12 @@ export async function renderDiffuser(container, param, fixedKind = 'diffuser') {
 
     function applyRecipe(rc) {
         const scents = Array.isArray(rc.scents) ? rc.scents : [];
+        // Ricette vecchie con oli o essenze non classificate: non vanno nell'umidificatore
+        const unsuitable = kind === 'diffuser' ? scents.filter(x => scentsById[x.id] && !isHumidifierSafe(scentsById[x.id])) : [];
+        if (unsuitable.length) {
+            alert(`Questa ricetta non va bene per l'umidificatore, perché queste essenze non risultano idrosolubili: ${unsuitable.map(x => x.name).join(', ')}.`);
+            return;
+        }
         selected = scents.map(x => ({ ...x }));
         selectedBlendId = rc.blend_id || null;
         mixSelect.value = rc.blend_id || '';
