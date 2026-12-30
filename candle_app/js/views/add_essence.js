@@ -289,7 +289,15 @@ export async function renderAddEssence(container, categoryParam) {
 
         wrapper.appendChild(imgGroup);
 
-        const supplierInput = createInput('Venditore / Fornitore', 'text', 'add-supplier', 'Nome fornitore');
+        // --- MARCA (Solo Essenze): chi produce l'olio, distinta da chi lo vende ---
+        let brandField = null;
+        if (isEssence) {
+            const brandGrp = createInput('Marca', 'text', 'add-brand', 'Chi lo produce');
+            brandField = brandGrp.querySelector('.input-field');
+            wrapper.appendChild(brandGrp);
+        }
+
+        const supplierInput = createInput('Venditore / Fornitore', 'text', 'add-supplier', isEssence ? 'es. Amazon' : 'Nome fornitore');
         wrapper.appendChild(supplierInput);
 
         if (nameField && (dbCategory === 'wax' || dbCategory === 'scent')) {
@@ -340,6 +348,7 @@ export async function renderAddEssence(container, categoryParam) {
                     if (densityField && existing.tech_data?.density) densityField.value = existing.tech_data.density;
                     if (dropsField && existing.tech_data?.drops_per_ml) dropsField.value = existing.tech_data.drops_per_ml;
                     supplierInput.querySelector('.input-field').value = existing.supplier || '';
+                    if (brandField) brandField.value = existing.tech_data?.brand || '';
                     
                     if (familySelect && existing.family_id) {
                         familySelect.value = existing.family_id;
@@ -440,6 +449,9 @@ export async function renderAddEssence(container, categoryParam) {
                 };
                 if (useSelect && useSelect.value) existingTechData.use_type = useSelect.value;
                 else delete existingTechData.use_type;
+                const brand = brandField.value.trim();
+                if (brand) existingTechData.brand = brand;
+                else delete existingTechData.brand;
                 setOptional('density', densityField);
                 setOptional('drops_per_ml', dropsField);
 

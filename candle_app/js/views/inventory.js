@@ -586,6 +586,14 @@ export async function renderInventory(container) {
                         infoCol.appendChild(noteEl);
                     }
 
+                    [['Marca', item.tech_data?.brand], ['Venditore', item.supplier]].forEach(([label, value]) => {
+                        if (!value) return;
+                        const el = document.createElement('div');
+                        el.className = 'essence-meta';
+                        el.textContent = `${label}: ${value}`;
+                        infoCol.appendChild(el);
+                    });
+
                     const useEl = document.createElement('div');
                     useEl.className = 'essence-meta';
                     useEl.innerHTML = useBadgeHtml(item);
