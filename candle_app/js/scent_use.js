@@ -22,6 +22,10 @@ export function isCandleSafe(item) {
     return u ? SCENT_USES[u].candle : null;
 }
 
+// true = idrosolubile, l'unico tipo adatto all'umidificatore con bastoncino di cotone
+// (oli essenziali e fragranze per candele non si sciolgono in acqua e lo intasano)
+export const isHumidifierSafe = (item) => isCandleSafe(item) === false;
+
 export function useBadgeHtml(item) {
     const u = getScentUse(item);
     if (!u) return `<span class="use-badge use-unknown">${USE_UNKNOWN_LABEL}</span>`;
@@ -56,7 +60,7 @@ export function blendSafetyBadgeHtml(safety) {
 }
 
 // Carica, per tutti i mix dell'utente, lo stato di sicurezza.
-// Ritorna { [blendId]: { status, names } }
+// Ritorna { [blendId]: { status, names, usedInCandles, humidifierSafe } }
 export async function loadBlendSafetyMap(userId, blends) {
     const map = {};
     if (!userId) return map;
@@ -77,7 +81,9 @@ export async function loadBlendSafetyMap(userId, blends) {
         (blends || []).forEach(b => {
             const ids = idsByBlend[b.id] || new Set();
             if (ids.size === 0) [b.head_scent_id, b.heart_scent_id, b.base_scent_id].forEach(id => id && ids.add(id));
-            map[b.id] = blendSafety(Array.from(ids).map(id => byId[id]).filter(Boolean));
+            const mixScents = Array.from(ids).map(id => byId[id]).filter(Boolean);
+            map[b.id] = blendSafety(mixScents);
+            map[b.id].humidifierSafe = mixScents.length > 0 && mixScents.every(isHumidifierSafe);
             map[b.id].usedInCandles = blendsWithCandles.has(b.id);
         });
     } catch (e) {

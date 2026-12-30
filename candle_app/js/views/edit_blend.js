@@ -3,6 +3,7 @@
 // ===================================================
 import { createButton, createTitle } from '../components.js?v=3';
 import { saveBlendScents, loadBlendScents, mapScentRows, selectionSummaryHtml, missingNotesWarning, notePickerHtml, assignScentNote, essencesWithoutNote, findDuplicateBlend } from '../blends.js';
+import { isHumidifierSafe, useBadgeHtml } from '../scent_use.js';
 import * as Store from '../store.js';
 
 export async function renderEditBlend(container, blendId) {
@@ -97,6 +98,12 @@ export async function renderEditBlend(container, blendId) {
         }
     }
 
+    // Nel mondo Umidificatore si scelgono solo essenze idrosolubili. Se un mix da
+    // modificare ne contiene altre, restano visibili con l'etichetta per poterle togliere.
+    const humidifierOnly = Store.getMode() === 'diffuser';
+    const initialIds = new Set(selectedEssences.map(e => e.id));
+    const visibleEssences = essences.filter(e => !humidifierOnly || isHumidifierSafe(e) || initialIds.has(e.id));
+
     // --- Helpers ---
     const formatNoteType = (nt) => {
         if (nt === 'head') return 'Testa';
@@ -167,7 +174,7 @@ export async function renderEditBlend(container, blendId) {
     famOpt0.value = '';
     famOpt0.textContent = 'Tutte le famiglie';
     familyFilter.appendChild(famOpt0);
-    const familyIds = Array.from(new Set(essences.map(e => e.family_id).filter(Boolean)));
+    const familyIds = Array.from(new Set(visibleEssences.map(e => e.family_id).filter(Boolean)));
     familyIds.forEach(fid => {
         const opt = document.createElement('option');
         opt.value = fid;
@@ -208,7 +215,7 @@ export async function renderEditBlend(container, blendId) {
         const noteVal = noteFilter.value;
         const compatibility = getCompatibleFamilies();
 
-        essences.forEach(e => {
+        visibleEssences.forEach(e => {
             const noteType = e.tech_data?.note_type || '';
             const famId = e.family_id || '';
             const famName = famId ? (familiesMap[famId] || '') : '';
@@ -246,7 +253,7 @@ export async function renderEditBlend(container, blendId) {
             card.innerHTML = `
                 <div class="lab-card-name">${e.name}</div>
                 <div class="lab-card-meta">${famName ? 'Famiglia: ' + famName : ''}</div>
-                <div class="lab-card-badges">${noteBadge}${familyBadge}</div>
+                <div class="lab-card-badges">${noteBadge}${familyBadge}${humidifierOnly && !isHumidifierSafe(e) ? useBadgeHtml(e) : ''}</div>
                 ${!noteType && !isDisabled ? notePickerHtml(e) : ''}
             `;
 

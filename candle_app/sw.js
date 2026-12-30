@@ -1,7 +1,7 @@
 // ===================================================
 // SERVICE WORKER - CandleApp PWA
 // ===================================================
-const CACHE_NAME = 'candle-app-v14';
+const CACHE_NAME = 'candle-app-v15';
 const ASSETS = [
     './',
     './index.html',
