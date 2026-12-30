@@ -1,7 +1,7 @@
 // ===================================================
 // SERVICE WORKER - CandleApp PWA
 // ===================================================
-const CACHE_NAME = 'candle-app-v12';
+const CACHE_NAME = 'candle-app-v13';
 const ASSETS = [
     './',
     './index.html',
@@ -23,12 +23,17 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-    e.waitUntil(
-        caches.keys().then(keys =>
-            Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-        )
-    );
-    self.clients.claim();
+    e.waitUntil((async () => {
+        const old = (await caches.keys()).filter(k => k !== CACHE_NAME);
+        await Promise.all(old.map(k => caches.delete(k)));
+        await self.clients.claim();
+        // Aggiornamento: ricarica le pagine aperte, che stanno usando i file vecchi
+        if (old.length) {
+            const pages = await self.clients.matchAll({ type: 'window' });
+            // Senza await: la navigazione aspetta la fine di questa attivazione
+            pages.forEach(p => p.navigate(p.url).catch(() => {}));
+        }
+    })());
 });
 
 self.addEventListener('fetch', (e) => {

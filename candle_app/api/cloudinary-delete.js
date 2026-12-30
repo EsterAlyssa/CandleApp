@@ -1,4 +1,8 @@
 import { v2 as cloudinary } from 'cloudinary';
+import { neon } from '@neondatabase/serverless';
+import { requireUser } from './_auth.js';
+
+const sql = neon(process.env.DATABASE_URL);
 
 function normalizeCloudinaryPublicId(rawId) {
   if (!rawId) return null;
@@ -38,6 +42,9 @@ cloudinary.config({
 });
 
 export default async function handler(req, res) {
+  const userId = requireUser(req, res);
+  if (!userId) return;
+
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
@@ -57,6 +64,16 @@ export default async function handler(req, res) {
     if (!publicId) {
       return res.status(400).json({ error: 'Invalid public_id', value: rawPublicId });
     }
+
+    // Le foto usate da un altro utente non si toccano
+    const imageRef = publicId.split('/').pop();
+    const others = await sql`
+      SELECT 1 FROM inventory WHERE image_ref = ${imageRef} AND user_id <> ${userId}
+      UNION ALL
+      SELECT 1 FROM candle_log WHERE image_ref = ${imageRef} AND user_id <> ${userId}
+      LIMIT 1
+    `;
+    if (others.length) return res.status(404).json({ error: 'Immagine non trovata' });
 
     let result = await cloudinary.uploader.destroy(publicId, { invalidate: true });
     console.log('[API] cloudinary-delete result', { publicId, result });

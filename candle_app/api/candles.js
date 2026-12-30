@@ -1,30 +1,32 @@
 import { neon } from '@neondatabase/serverless';
+import { requireUser } from './_auth.js';
 const sql = neon(process.env.DATABASE_URL);
 
 export default async function handler(req, res) {
+    const userId = requireUser(req, res);
+    if (!userId) return;
+
     try {
         if (req.method === 'GET') {
-            const { id, user_id, blend_id, limit, count } = req.query;
+            const { id, blend_id, limit, count } = req.query;
             // Accetta sia blend_ids (lista) sia blend_id (singolo)
             const blend_ids = req.query.blend_ids || blend_id;
             let result;
             const limitNum = parseInt(limit) || 50;
 
-            if (count === 'true' && user_id) {
-                result = await sql`SELECT COUNT(*) as count FROM candle_log WHERE user_id = ${user_id}`;
+            if (count === 'true') {
+                result = await sql`SELECT COUNT(*) as count FROM candle_log WHERE user_id = ${userId}`;
                 // CORREZIONE: usiamo result[0] e non result.rows[0]
                 return res.status(200).json({ count: parseInt(result[0].count, 10) });
             }
             
             if (id) {
-                result = await sql`SELECT * FROM candle_log WHERE id = ${id}`;
-            } else if (blend_ids && user_id) {
+                result = await sql`SELECT * FROM candle_log WHERE id = ${id} AND user_id = ${userId}`;
+            } else if (blend_ids) {
                 const idArray = blend_ids.split(',');
-                result = await sql`SELECT * FROM candle_log WHERE user_id = ${user_id} AND blend_id = ANY(${idArray}) ORDER BY created_at DESC LIMIT ${limitNum}`;
-            } else if (user_id) {
-                result = await sql`SELECT * FROM candle_log WHERE user_id = ${user_id} ORDER BY created_at DESC LIMIT ${limitNum}`;
+                result = await sql`SELECT * FROM candle_log WHERE user_id = ${userId} AND blend_id = ANY(${idArray}) ORDER BY created_at DESC LIMIT ${limitNum}`;
             } else {
-                result = await sql`SELECT * FROM candle_log ORDER BY created_at DESC LIMIT ${limitNum}`;
+                result = await sql`SELECT * FROM candle_log WHERE user_id = ${userId} ORDER BY created_at DESC LIMIT ${limitNum}`;
             }
             
             // CORREZIONE: result è già l'array dei nostri dati!
@@ -33,11 +35,11 @@ export default async function handler(req, res) {
 
         // NUOVA LOGICA POST
         if (req.method === 'POST') {
-            const { user_id, mold_id, wax_id, blend_id, total_wax_used, fragrance_load_percent, notes, batch_number, is_favorite, image_ref, quantita } = req.body;
+            const { mold_id, wax_id, blend_id, total_wax_used, fragrance_load_percent, notes, batch_number, is_favorite, image_ref, quantita } = req.body;
             
             const result = await sql`
                 INSERT INTO candle_log (user_id, mold_id, wax_id, blend_id, total_wax_used, fragrance_load_percent, notes, batch_number, is_favorite, image_ref, quantita)
-                VALUES (${user_id}, ${mold_id}, ${wax_id}, ${blend_id}, ${total_wax_used}, ${fragrance_load_percent}, ${notes}, ${batch_number}, ${is_favorite || false}, ${image_ref}, ${parseInt(quantita, 10) > 0 ? parseInt(quantita, 10) : 1})
+                VALUES (${userId}, ${mold_id}, ${wax_id}, ${blend_id}, ${total_wax_used}, ${fragrance_load_percent}, ${notes}, ${batch_number}, ${is_favorite || false}, ${image_ref}, ${parseInt(quantita, 10) > 0 ? parseInt(quantita, 10) : 1})
                 RETURNING id
             `;
             // CORREZIONE: usiamo result[0]
@@ -45,24 +47,24 @@ export default async function handler(req, res) {
         }
 
         if (req.method === 'PUT') {
-            const { id, user_id, mold_id, wax_id, blend_id, total_wax_used, fragrance_load_percent, notes, batch_number, rating } = req.body;
+            const { id, mold_id, wax_id, blend_id, total_wax_used, fragrance_load_percent, notes, batch_number, rating } = req.body;
             if (!id) return res.status(400).json({ error: 'ID richiesto' });
 
             if (mold_id !== undefined) {
                 await sql`
                     UPDATE candle_log 
-                    SET user_id = ${user_id}, mold_id = ${mold_id}, wax_id = ${wax_id}, 
+                    SET mold_id = ${mold_id}, wax_id = ${wax_id}, 
                         blend_id = ${blend_id}, total_wax_used = ${total_wax_used}, 
                         fragrance_load_percent = ${fragrance_load_percent}, notes = ${notes}, batch_number = ${batch_number}
-                    WHERE id = ${id}
+                    WHERE id = ${id} AND user_id = ${userId}
                 `;
             } else {
                 if (notes !== undefined && rating !== undefined) {
-                    await sql`UPDATE candle_log SET notes = ${notes}, rating = ${rating} WHERE id = ${id}`;
+                    await sql`UPDATE candle_log SET notes = ${notes}, rating = ${rating} WHERE id = ${id} AND user_id = ${userId}`;
                 } else if (notes !== undefined) {
-                    await sql`UPDATE candle_log SET notes = ${notes} WHERE id = ${id}`;
+                    await sql`UPDATE candle_log SET notes = ${notes} WHERE id = ${id} AND user_id = ${userId}`;
                 } else if (rating !== undefined) {
-                    await sql`UPDATE candle_log SET rating = ${rating} WHERE id = ${id}`;
+                    await sql`UPDATE candle_log SET rating = ${rating} WHERE id = ${id} AND user_id = ${userId}`;
                 }
             }
             return res.status(200).json({ success: true });
@@ -71,7 +73,7 @@ export default async function handler(req, res) {
         if (req.method === 'DELETE') {
             const { id } = req.query;
             if (!id) return res.status(400).json({ error: 'ID mancante' });
-            await sql`DELETE FROM candle_log WHERE id = ${id}`;
+            await sql`DELETE FROM candle_log WHERE id = ${id} AND user_id = ${userId}`;
             return res.status(200).json({ success: true });
         }
 

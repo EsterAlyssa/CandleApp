@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import { signToken } from '../_auth.js';
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -47,11 +47,7 @@ export default async function handler(req, res) {
         const user = newUser[0];
 
         // 5. Firma del JSON Web Token
-        const token = jwt.sign(
-            { id: user.id, email: user.email },
-            process.env.JWT_SECRET,
-            { expiresIn: '7d' } // ⚠️ La sessione scadrà dopo 7 giorni
-        );
+        const token = signToken(user);
 
         // 6. Restituzione del pacchetto di autenticazione
         res.status(201).json({ user, token });

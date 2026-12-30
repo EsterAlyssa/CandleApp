@@ -118,6 +118,7 @@ async function navigateTo(rawInput, options = {}) {
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     
     const publicPages = ['landing', 'login', 'register'];
+    if (!user && !publicPages.includes(pageId)) return navigateTo('login', { skipHistoryPush: true });
     if (!user && publicPages.includes(pageId)) {
         topBar.classList.add('hidden');
         bottomNav.classList.add('hidden');
