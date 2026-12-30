@@ -45,6 +45,15 @@ export async function renderStock(container, itemId) {
     nameEl.textContent = `${item.category === 'Essenze' ? 'Essenza' : item.category}: ${item.name}`;
     wrapper.appendChild(nameEl);
 
+    // Marca (solo essenze)
+    if (item.category === 'scent') {
+        const brandDiv = document.createElement('div');
+        brandDiv.className = 'stock-section';
+        brandDiv.innerHTML = '<h4>Marca</h4><p></p>';
+        brandDiv.querySelector('p').textContent = item.tech_data?.brand || '—';
+        wrapper.appendChild(brandDiv);
+    }
+
     // Supplier
     const supplierDiv = document.createElement('div');
     supplierDiv.className = 'stock-section';
