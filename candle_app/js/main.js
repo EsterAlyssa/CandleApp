@@ -112,12 +112,12 @@ async function navigateTo(rawInput, options = {}) {
     // Pagine che appartengono a un solo mondo: aprirle porta in quel mondo
     const worldOf = PAGE_WORLD[pageId];
     if (worldOf && worldOf !== Store.getMode()) Store.setMode(worldOf);
-    applyMode();
 
     // CUSTOM AUTH: Controllo sessione sincrono
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     
     const publicPages = ['landing', 'login', 'register'];
+    applyMode(!!user && !publicPages.includes(pageId));
     if (!user && !publicPages.includes(pageId)) return navigateTo('login', { skipHistoryPush: true });
     if (!user && publicPages.includes(pageId)) {
         topBar.classList.add('hidden');
@@ -195,7 +195,6 @@ async function navigateTo(rawInput, options = {}) {
                 b.onclick = () => {
                     if (b.dataset.mode === Store.getMode()) return;
                     Store.setMode(b.dataset.mode);
-                    applyMode();
                     // Pagine comuni restano, le altre portano alla home del nuovo mondo
                     const shared = ['dashboard', 'inventory', 'info', 'profile'];
                     navigateTo(shared.includes(pageId) ? pageId : 'dashboard');
@@ -286,10 +285,12 @@ function modeSwitchHtml() {
 }
 
 let navMode = null;
-function applyMode() {
+// useWorldColors = false: pagina iniziale o nessun accesso, colori sempre verdi
+function applyMode(useWorldColors) {
     const m = Store.getMode();
-    document.body.classList.toggle('mode-diffuser', m === 'diffuser');
-    document.body.classList.toggle('mode-candle', m === 'candle');
+    const blue = useWorldColors && m === 'diffuser';
+    document.body.classList.toggle('mode-diffuser', blue);
+    document.body.classList.toggle('mode-candle', !blue);
     if (navMode !== m) initNavbar();
 }
 
@@ -340,8 +341,6 @@ async function init() {
     });
     window.addEventListener('unhandledrejection', (e) => { console.error('[UNHANDLED REJECTION]', e.reason || e); });
 
-    applyMode();
-    
     // Custom Auth Init
     const user = JSON.parse(localStorage.getItem('candle_user') || 'null');
     
